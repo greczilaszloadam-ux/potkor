@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Can a failed course be retaken without losing a year? Curriculum vs. timetable checker.",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test test/*.test.js",
+    "test:browser": "node test/browser.cjs",
     "start": "python3 -m http.server 4173"
   }
 }

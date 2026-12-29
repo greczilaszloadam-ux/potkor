@@ -33,7 +33,7 @@ No build step and no dependencies.
 ```sh
 npm start        # http://localhost:4173
 npm test         # engine, import and export tests
-node test/browser.cjs   # needs Playwright and a running server
+npm run test:browser   # needs Playwright and a running server (npm start)
 ```
 
 ## How it is built

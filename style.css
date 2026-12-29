@@ -91,7 +91,7 @@ main { padding-block: 1.5rem 3rem; outline: none }
 .block.ghost { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--track) 16%, transparent) 6px 9px), var(--page); color: var(--track-text); border: 2px dashed var(--track) }
 .block.short { padding-block: .1rem }
 .block.short strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none }
-.block.short .sub, .block.short em { display: none }
+.block.short .sub, .block.short em, .block.narrow.ghost .sub { display: none }
 
 .under { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 2.25rem 3rem }
 .under > * { min-width: 0 }
@@ -185,6 +185,6 @@ button.cell:hover { border-color: var(--ink) !important }
   main.student .track { height: auto; border: 0 !important; background: none; display: grid; gap: .3rem }
   main.student .block { position: static; width: auto !important; height: auto !important; margin: 0; padding: .5rem .7rem; font-size: 1rem }
   main.student .block.short strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none }
-.block.short .sub, main.student .block.short em { display: block }
+  main.student .block.short .sub, main.student .block.short em, main.student .block.narrow.ghost .sub { display: block }
 }
 @media (prefers-reduced-motion: no-preference) { button { transition: background-color .12s, border-color .12s } }

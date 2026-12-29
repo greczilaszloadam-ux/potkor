@@ -33,7 +33,7 @@ export function week(blocks, { days, weeksLabel, caption }) {
           const { meeting: m, title, sub, kind, label } = p.b;
           const real = near.some((n) => overlap([m], [n.b.meeting]));
           return h('li', {
-            class: `block ${kind}${real && kind !== 'ghost' ? ' hit' : ''}${m.end - m.start < 75 ? ' short' : ''}`,
+            class: `block ${kind}${real && kind !== 'ghost' ? ' hit' : ''}${m.end - m.start < 75 ? ' short' : ''}${width > 1 ? ' narrow' : ''}`,
             style: { top: pct(m.start), height: `calc(${((m.end - m.start) / (to - from)) * 100}% - 3px)`, left: `${(near.length ? p.lane / width : 0) * 100}%`, width: `calc(${100 / width}% - 3px)` },
             title: `${title}, ${clock(m.start)}–${clock(m.end)}${sub ? `, ${sub}` : ''}`,
           },
