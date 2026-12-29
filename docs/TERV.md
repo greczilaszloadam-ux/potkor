@@ -28,6 +28,11 @@ Mind nyilvános, bejelentkezés nélkül: https://orarend.uni-miskolc.hu/gek/
 - Kéthetes órát minden hetinek veszünk (óvatos becslés). Időpont nélküli sort jelzünk, nem találgatunk.
 - Oktatónév nem kerül a repóba: az importáló csak foglalt idősávokat ír ki.
 
+## Külső kritika (Gemini, 2026. 12. 29.)
+**Bekerül:** megosztható link a pontos állapotról · előtte/utána órarend a kari javaslatnál · csúszási lánc (mi tolódik el a bukás miatt) · több bukott tárgy együtt · három azonnal betölthető valódi példa · forrás- és módszerpanel · másolható kérvényszöveg a tanulmányi ügyintézőnek (az app nem küld semmit).
+**Kimarad:** naptárexport (a jövő évi időpontok nem ismertek, hamis pontosságot adna) · CSV-export a karnak · szabad formátumú importfelület · teljes órarend-optimalizáló.
+**A kritika nyomán:** (1) „lehet, hogy betelt”: a gyakorlat betelt jelölésére az app új megoldást ad, és kiírja, hány tartalék csoport marad; (2) „egy szak, egy pillanatkép”: az importáló a kar többi alapszakát is olvassa, ha az adat hibátlanul párosítható; (3) saját ellenőrzés: két egymást követő őszi órarendből kimérjük, az órák mekkora része marad a helyén, mert ettől függ, mennyit ér az előrejelzés.
+
 ## Ütemezés
 Dec. 29–31. importáló, számítómag, tesztek, két nézet · jan. 2–10. visszajelzés valódi hallgatóktól, finomítás (a Cloud9 jan. 12-ig elsőbbséget élvez) · jan. 13–16. videó és leírás · jan. 18. 23:00 beadási határidő.
 
