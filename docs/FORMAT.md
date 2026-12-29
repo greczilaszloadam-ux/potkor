@@ -13,7 +13,7 @@ country, a student information system or a fixed class length.
   "courses": [{
     "code": "GEMET002-B2", "name": { "en": "…", "hu": "…" }, "credits": 5,
     "sem": 3,                                    // place in the recommended plan
-    "track": null,                               // specialisation, or null for everyone
+    "track": null,                               // specialisation, a list of them, or null for everyone
     "pre": ["A", ["B", "C"]],                    // A AND (B OR C)
     "co": ["D"],                                 // must be done, or taken in the same term
     "choice": null,                              // same label = take one of these

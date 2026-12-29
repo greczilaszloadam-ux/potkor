@@ -54,7 +54,7 @@ export function prepare(data) {
 
 const seasonOf = (sem, seasons) => ((sem - 1) % seasons) + 1;
 export const runsIn = (course, season, seasons) => (course.seasons ?? [seasonOf(course.sem, seasons)]).includes(season);
-const inTrack = (course, cohort) => !course.track || course.track === cohort.track;
+const inTrack = (course, cohort) => !course.track || [course.track].flat().includes(cohort.track);
 /** `pre` is a list of requirements; a nested list means "any one of these". */
 const unmet = (pre, missing) => (pre ?? []).some((r) => (Array.isArray(r) ? r.length > 0 && r.every(missing) : missing(r)));
 
