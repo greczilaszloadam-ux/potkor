@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepare, overlap, closure, delays, workload, solve, explain, cases, rankMoves } from '../src/engine.js';
+import { prepare, overlap, closure, delays, workload, solve, explain, cases, rankMoves, spares } from '../src/engine.js';
 
 // Invented mini-programme, used only by the tests.
 const at = (day, hour, len = 2, weeks) => ({ day, start: hour * 60, end: (hour + len) * 60, ...(weeks && { weeks }) });
@@ -154,4 +154,20 @@ test('solver agrees with brute force on random timetables', () => {
     const got = r.chosen.reduce((n, c) => n + cs.find((x) => x.code === c.code).credits * 100 + 1, 0);
     assert.deepEqual([got, r.swaps], best);
   }
+});
+
+test('a corequisite can be retaken alongside, but a blocked one blocks', () => {
+  const list = [
+    { code: 'A', pre: [] }, { code: 'B', pre: ['A'] }, { code: 'C', pre: [], co: ['A'] }, { code: 'D', pre: [], co: ['B'] },
+  ];
+  assert.deepEqual([...closure(list, ['A'])].sort(), ['B', 'D']);
+});
+
+test('unknown seats are not treated as zero, and spare groups are counted', () => {
+  const ds = change((d) => (d.sections[1].seats = null));
+  const load = workload(ds, '1A', []);
+  const r = solve(ds, '1A', load, { useSeats: true });
+  assert.equal(r.fits, true);
+  assert.equal(spares(ds, r.chosen, 'm-a'), 1);
+  assert.equal(spares(ds, r.chosen, 'm-a', { full: new Set(['m-b']) }), 0);
 });

@@ -1,0 +1,106 @@
+// Browser check: needs Playwright and `npm start` running. Usage: node test/browser.cjs [screenshot dir]
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { writeFileSync, mkdtempSync, readFileSync } = require('node:fs');
+
+const base = 'http://localhost:4173/';
+const shots = process.argv[2];
+const f = (...c) => encodeURIComponent(JSON.stringify(c));
+const checks = {
+  async 'clash is explained and a full group is replanned'(p) {
+    await p.goto(`${base}#l=en&d=miskolc-spring&g=2BG1&f=${f('GEGET002-B2')}`);
+    assert.equal(await p.textContent('h1'), 'It does not fit with Machine Tools.');
+    assert.match(await p.textContent('.verdict ul'), /Machine Tools, lecture: Mon 10:00–12:00/);
+    await p.goto(`${base}#l=en&d=miskolc-spring&g=2BG1&f=${f('GEMTT002-B2')}`);
+    await p.waitForFunction(() => /swap 2 groups/.test(document.querySelector('h1').textContent));
+    await p.locator('.classes li.retake button').first().click();
+    await p.waitForSelector('text=Marked as full');
+    if (shots) await p.screenshot({ path: path.join(shots, 'student.png'), fullPage: true });
+  },
+  async 'calendar file is marked as an estimate'(p) {
+    await p.goto(`${base}#l=hu&d=miskolc-autumn&g=2BG1&f=${f('GEAGT101-B2')}`);
+    await p.fill('#monday', '2027-09-07');
+    assert.equal(await p.isDisabled('.cal button'), true, 'a Tuesday is refused');
+    await p.fill('#monday', '2027-09-06');
+    const [d] = await Promise.all([p.waitForEvent('download'), p.click('.cal button')]);
+    const ics = readFileSync(await d.path(), 'utf8');
+    assert.match(ics, /SUMMARY:\[becslés\]/);
+    assert.match(ics, /DTSTART:202709/);
+  },
+  async 'a move is proposed, drawn and applied'(p) {
+    await p.goto(`${base}#l=en&v=faculty&d=miskolc-spring`);
+    await p.waitForSelector('.ranked');
+    assert.equal(await p.textContent('h1'), '22 of 45 retakes do not fit.');
+    await p.click('.ranked button:has-text("Technical Drawing")');
+    assert.equal(await p.locator('.diff .week').count(), 2);
+    if (shots) await p.screenshot({ path: path.join(shots, 'faculty.png'), fullPage: true });
+    await p.click('text=Apply and look for the next one');
+    await p.waitForSelector('.applied');
+    assert.equal(await p.textContent('h1'), '19 of 45 retakes do not fit.');
+    await p.waitForSelector('.ranked');
+  },
+  async 'Maryland: seats change the answer and no move is invented'(p) {
+    await p.goto(`${base}#l=en&d=umd-spring&g=semester+4&f=${f('ENES221')}`);
+    assert.equal(await p.textContent('h1'), 'It fits.');
+    await p.check('#seats');
+    await p.waitForFunction(() => /no open seat/.test(document.querySelector('h1').textContent));
+    await p.click('nav button:nth-child(2)');
+    await p.waitForSelector('table');
+    assert.equal(await p.locator('.moves').count(), 0);
+  },
+  async 'another university: CSV in, bad row listed, week out'(p) {
+    const dir = mkdtempSync('/tmp/second-lap-');
+    writeFileSync(`${dir}/t.csv`, 'Code,Type,Section,Day,Start,End,Group\nPHY,Lab,A,Tue,9:00,10:30,1A\nPHY,Lab,B,Fri,9:00,10:30,1B\nMEC,Lecture,L,Tue,9:00,10:30,2A\nMEC,Lecture,L,??,9:00,10:30,2A\n');
+    writeFileSync(`${dir}/p.csv`, 'Code,Semester,Credits,Course name\nPHY,1,5,<img src=x onerror=alert(1)>\nMEC,3,6,Mechanics\n');
+    await p.goto(`${base}#l=en&v=import`);
+    await p.setInputFiles('#timetable', `${dir}/t.csv`);
+    await p.waitForSelector('.map');
+    await p.setInputFiles('#plan', `${dir}/p.csv`);
+    await p.waitForSelector('text=1 row was left out');
+    await p.waitForSelector('text=Timetable, line 5: day not understood');
+    if (shots) await p.screenshot({ path: path.join(shots, 'import.png'), fullPage: true });
+    await p.click('text=Open this timetable');
+    await p.waitForSelector('#failed');
+    await p.selectOption('#group', '2A');
+    await p.selectOption('#failed', 'PHY');
+    await p.waitForFunction(() => document.querySelector('h1').textContent === 'It fits.');
+    assert.equal(await p.locator('main img').count(), 0, 'imported text is never markup');
+  },
+  async 'broken links open the default view'(p) {
+    await p.goto(`${base}#l=xx&d=nope&g=1&f=[bad&v=__proto__`);
+    await p.waitForSelector('.week');
+  },
+};
+(async () => {
+  const browser = await chromium.launch();
+  let bad = 0;
+  await Promise.all(Object.entries(checks).map(async ([name, run]) => {
+    const page = await (await browser.newContext({ acceptDownloads: true })).newPage();
+    page.setDefaultTimeout(10000);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    try {
+      await run(Object.assign(page, { textContent: async (s) => { await page.waitForSelector(s); return page.locator(s).first().innerText(); } }));
+      assert.deepEqual(errors, []);
+      console.log('ok  ', name);
+    } catch (e) {
+      bad++;
+      console.log('FAIL', name, '\n', e.message);
+    }
+  }));
+  for (const width of [360, 768, 1280]) {
+    for (const v of ['student', 'faculty', 'import', 'about']) {
+      const page = await browser.newPage({ viewport: { width, height: 800 } });
+      await page.goto(`${base}#l=hu&v=${v}&d=miskolc-autumn&g=3BGT&f=${f('GEMTT001-B2')}`);
+      await page.waitForSelector(v === 'faculty' ? '.ranked' : 'h1');
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (over > 0) { bad++; console.log(`FAIL ${v} at ${width}px is ${over}px too wide`); }
+      await page.close();
+    }
+  }
+  console.log(bad ? `${bad} failed` : 'all browser checks passed');
+  await browser.close();
+  process.exitCode = bad ? 1 : 0;
+})();

@@ -64,7 +64,9 @@ export function closure(courses, failed) {
   for (let grew = true; grew; ) {
     grew = false;
     for (const c of courses) {
-      if (!out.has(c.code) && unmet(c.pre, (p) => out.has(p))) {
+      if (out.has(c.code)) continue;
+      // A corequisite may be retaken alongside, but not if it is itself blocked.
+      if (unmet(c.pre, (p) => out.has(p)) || (c.co ?? []).some((p) => out.has(p) && !failed.includes(p))) {
         out.add(c.code);
         grew = true;
       }
@@ -86,14 +88,18 @@ export function delays(ds, cohortId, failed) {
       if (failed.includes(c.code)) continue;
       let sem = when.get(c.code);
       const late = (p) => (when.get(p) ?? 0) >= sem;
-      while (sem < limit && (unmet(c.pre, late) || (sem !== c.sem && !runsIn(c, seasonOf(sem, ds.seasons), ds.seasons)))) sem++;
+      const later = (p) => (when.get(p) ?? 0) > sem;
+      while (sem < limit && (unmet(c.pre, late) || unmet(c.co, later) || (sem !== c.sem && !runsIn(c, seasonOf(sem, ds.seasons), ds.seasons)))) sem++;
       if (sem !== when.get(c.code)) {
         when.set(c.code, sem);
         changed = true;
       }
     }
   }
-  return own.filter((c) => when.get(c.code) > c.sem).map((c) => ({ code: c.code, from: c.sem, to: when.get(c.code) }));
+  const slips = (c) => when.get(c.code) > c.sem;
+  // An elective that slips does not matter while another one of the same slot is on time.
+  const covered = (c) => c.choice && own.some((o) => o.choice === c.choice && !slips(o));
+  return own.filter((c) => slips(c) && !covered(c)).map((c) => ({ code: c.code, from: c.sem, to: when.get(c.code) }));
 }
 
 /** Courses a cohort may have failed earlier and that run in this term. */
@@ -122,7 +128,7 @@ export function workload(ds, cohortId, failed) {
     retake: failed.filter((f) => ds.byCourse.has(f)).map((f) => [f]),
     notOffered: failed.filter((f) => !ds.byCourse.has(f)),
     normal, // each entry lists alternatives, usually just one course
-    postponed: own.filter((c) => blocked.has(c.code)).map((c) => c.code),
+    postponed: own.filter((c) => blocked.has(c.code) && !choices.has(c.choice)).map((c) => c.code),
     unscheduled: own.filter((c) => !blocked.has(c.code) && !ds.byCourse.has(c.code)).map((c) => c.code),
   };
 }
@@ -204,6 +210,18 @@ export function solve(ds, cohortId, load, { full = new Set(), useSeats = false }
   };
 }
 
+/** How many other sections of the same part would also fit into the chosen week. */
+export function spares(ds, chosen, sectionId, { full = new Set(), useSeats = false } = {}) {
+  const me = ds.index.get(sectionId);
+  const { code, part, bundle } = ds.sections[me];
+  if (bundle) return null;
+  const others = chosen.flatMap((c) => c.sections).map((id) => ds.index.get(id)).filter((i) => i !== me);
+  return ds.byCourse.get(code).filter((i) => {
+    const s = ds.sections[i];
+    return i !== me && s.part === part && !full.has(s.id) && !(useSeats && s.seats === 0) && !others.some((o) => ds.clash(i, o));
+  }).length;
+}
+
 /** A set of courses that cannot all be attended together, and none of which can be left out of it. */
 export function explain(ds, cohortId, load, options) {
   const fits = (entries) => solve(ds, cohortId, { retake: entries, normal: [] }, options).possible;
@@ -216,12 +234,20 @@ export function explain(ds, cohortId, load, options) {
   return core;
 }
 
+/** True if this term is the first one after the failure in which the course runs again. */
+export function isNextChance(ds, cohortId, code) {
+  const { sem } = ds.cohort.get(cohortId);
+  const c = ds.course.get(code);
+  for (let s = c.sem + 1; s < sem; s++) if (runsIn(c, seasonOf(s, ds.seasons), ds.seasons)) return false;
+  return true;
+}
+
 /** Every single-course retake this term can host. */
-export function cases(ds) {
+export function cases(ds, options) {
   return ds.cohorts.flatMap(({ id }) =>
     retakeable(ds, id).map(({ code }) => {
       const load = workload(ds, id, [code]);
-      return { cohort: id, failed: code, load, result: solve(ds, id, load) };
+      return { cohort: id, failed: code, next: isNextChance(ds, id, code), load, result: solve(ds, id, load, options) };
     }),
   );
 }
