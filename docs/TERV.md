@@ -1,11 +1,13 @@
-# Pótkör – terv
+# Pótkör / Second Lap – terv
 
-**Egy mondatban:** ha egy gépészhallgató megbukik egy tárgyból, a Pótkör a kar nyilvános órarendjéből megmondja, hogy egy év múlva fel tudja-e venni ismét a rendes félévével együtt, és megmutatja a karnak, melyik egyetlen óra áthelyezése oldana meg a legtöbb ilyen helyzetet.
+**Egy mondatban:** ha egy hallgató megbukik egy tárgyból, az app az egyeteme tantervéből és órarendjéből megmondja, felveheti-e ismét a rendes félévével együtt, és megmutatja a karnak, melyik egyetlen óra áthelyezése oldana meg a legtöbb ilyen helyzetet.
+
+**Globális szoftver, nem Neptun-kiegészítő.** A számítómag csak egy nyílt, egyetemfüggetlen adatformátumot ismer (`docs/FORMAT.md`). A Miskolci Egyetem gépészkara az első valódi példaadat, a University of Maryland (USA) a második: ott nincs tankör, viszont nyilvános a szabad helyek száma. Bármely más egyetem adata CSV-ből, böngészőben tölthető be, és nem hagyja el a gépet.
 
 ## Miért ez a kérdés
 A mintatanterv szerint haladó tankörök órarendjét a kar eleve ütközésmentesre tervezi. Aki viszont ismétel, két évfolyam óráit kapja egyszerre, és ezt senki sem ellenőrzi neki. A mintatanterv ellenőrzése benne marad az alkalmazásban, de a haszna itt van.
 
-## Források (2026. 12. 29-én ellenőrizve)
+## Források az első példaadathoz (2026. 12. 29-én ellenőrizve)
 Mind nyilvános, bejelentkezés nélkül: https://orarend.uni-miskolc.hu/gek/
 
 | Mit | Hol |
@@ -30,7 +32,10 @@ Mind nyilvános, bejelentkezés nélkül: https://orarend.uni-miskolc.hu/gek/
 
 ## Külső kritika (Gemini, 2026. 12. 29.)
 **Bekerül:** megosztható link a pontos állapotról · előtte/utána órarend a kari javaslatnál · csúszási lánc (mi tolódik el a bukás miatt) · több bukott tárgy együtt · három azonnal betölthető valódi példa · forrás- és módszerpanel · másolható kérvényszöveg a tanulmányi ügyintézőnek (az app nem küld semmit).
-**Kimarad:** naptárexport (a jövő évi időpontok nem ismertek, hamis pontosságot adna) · CSV-export a karnak · szabad formátumú importfelület · teljes órarend-optimalizáló.
+**A felhasználó döntése (dec. 29.): minden javaslat bekerül.** Naptárexport is, de minden eseményen ott áll, hogy a korábbi félév időpontja, tehát becslés · CSV-export a karnak · szabad adatfeltöltés.
+**Második kör (globális követelmény).** Bekerül: perc pontosságú időpontok, a hét mind a hét napja, páros/páratlan vagy felsorolt hetek, VAGY-előfeltétel, társfeltétel, összetartozó kurzuscsomag, választható tárgyak, opcionális szabad hely; CSV-import oszloppárosítással és kihagyott sorok listájával; két valódi adatkészlet. Ezek is bekerülnek a mag után: időzóna-mező a naptárexporthoz, előfeltétel-gráf, módszer- és AI-napló.
+
+**Sorrend:** 1. mag (importáló, két nézet, két valódi adatkészlet) · 2. CSV-import, megosztható link, előtte/utána nézet, példák · 3. naptár, CSV-export, gráf, több lépéses kari terv kísérleti jelzéssel · 4. szabványos importok (OneRoster, UniTime, FET), ha jan. 13-ig belefér. A 4. pont nem veszélyeztetheti a beadást.
 **A kritika nyomán:** (1) „lehet, hogy betelt”: a gyakorlat betelt jelölésére az app új megoldást ad, és kiírja, hány tartalék csoport marad; (2) „egy szak, egy pillanatkép”: az importáló a kar többi alapszakát is olvassa, ha az adat hibátlanul párosítható; (3) saját ellenőrzés: két egymást követő őszi órarendből kimérjük, az órák mekkora része marad a helyén, mert ettől függ, mennyit ér az előrejelzés.
 
 ## Ütemezés

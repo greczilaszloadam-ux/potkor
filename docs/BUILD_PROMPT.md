@@ -1,8 +1,9 @@
 # Fejlesztési prompt (saját magamnak)
 
-Építs **Pótkör** néven kétnyelvű (magyar, angol) statikus webalkalmazást a Miskolci Egyetem gépészmérnöki alapszakához. Szerver, fizetős szolgáltatás, futásidejű AI és külső függőség nélkül. A döntéseket a `TERV.md` rögzíti.
+Építs **Second Lap / Pótkör** néven kétnyelvű (angol, magyar) statikus webalkalmazást, amely **bármely egyetem** adatával működik. A Miskolci Egyetem és a University of Maryland csak példaadat; a számítómagban és a felületen nem lehet egyetemfüggő feltételezés (tankör, Neptun, kétórás sáv, hétfő–péntek). Szerver, fizetős szolgáltatás, futásidejű AI és külső függőség nélkül. A döntéseket a `TERV.md` rögzíti.
 
 1. **Importáló** (`scripts/`): a letöltött tanrendből és órarendből `data/*.json`. A nyers fájl és az oktatónév soha nem kerül a repóba. Minden nem párosított tárgyat és időpont nélküli sort írj ki. Találgatni tilos.
+   Külön modul a böngészős CSV-import: oszloppárosítás, sorhibák listája, semmi sem töltődik fel sehová.
 2. **Számítómag** (`src/engine.js`): tiszta függvények, DOM nélkül.
    - `closure`: mely tárgyak esnek ki az előfeltétel miatt.
    - `solve`: pontos keresés; elsőként a teljesített kredit, másodikként a kevesebb gyakorlatcsere számít. Az ismételt tárgy kötelező.

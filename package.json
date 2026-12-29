@@ -1,0 +1,11 @@
+{
+  "name": "potkor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Can a failed course be retaken without losing a year? Curriculum vs. timetable checker.",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 4173"
+  }
+}
