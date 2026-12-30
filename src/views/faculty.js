@@ -22,7 +22,8 @@ export function facultyView(ctx) {
     : raw(base);
   const ds = memo.moves.length ? prepare(shifted) : base;
 
-  if (!base.cohorts.length) return h('p', { class: 'wait' }, t.pickNone);
+  if (!base.cohorts.length) return h('section', { class: 'panel' }, h('h1', {}, t.noPlanTitle), h('p', { class: 'lead', style: { 'margin-top': '1.1rem' } }, t.noPlanSub),
+    h('p', {}, h('button', { onclick: () => ctx.set({ v: 'import' }) }, t.nav.import), ' ', h('button', { onclick: () => ctx.set({ v: 'student' }) }, t.nav.student)));
   const all = cases(ds);
   const shown = memo.nextOnly ? all.filter((k) => k.next) : all;
   const onTrack = ds.cohorts.filter((c) => solve(ds, c.id, workload(ds, c.id, [])).fits).length;
@@ -75,7 +76,7 @@ export function facultyView(ctx) {
           h('button', { id: `side-${side}`, 'aria-pressed': String(memo.side === side), onclick: () => { memo.side = side; showMoves(moves); document.getElementById(`side-${side}`)?.focus(); } }, label)))),
         memo.side === 'before' ? draw(ds, false) : draw(after, true),
         h('p', {}, h('button', { onclick: () => { memo.moves.push({ section: pick.section, code: pick.code, from: pick.from, to: pick.slots[0] }); Object.assign(memo, fresh); again(); } }, t.apply), ' ',
-          h('button', { class: 'plain', onclick: () => download('second-lap-moves.csv', 'text/csv', toCsv([[t.course, t.from, t.to, t.solves(''), t.breaks('')], ...moves.map((m) => [`${name(m.code)} (${m.code}), ${part(m)}`, slot(m.from), m.slots.map(slot).join(' / '), m.solved.map((k) => `${k.cohort}: ${name(k.failed)}`).join('; '), m.broken.map((k) => `${k.cohort}: ${name(k.failed)}`).join('; ')])])) }, t.csvMoves))));
+          h('button', { class: 'plain', onclick: () => download('second-lap-moves.csv', 'text/csv', toCsv([t.csvMove, ...moves.map((m) => [`${name(m.code)} (${m.code}), ${part(m)}`, slot(m.from), m.slots.map(slot).join(' / '), m.solved.map((k) => `${k.cohort}: ${name(k.failed)}`).join('; '), m.broken.map((k) => `${k.cohort}: ${name(k.failed)}`).join('; ')])])) }, t.csvMoves))));
   };
   const compute = () => {
     worker?.terminate();
@@ -119,7 +120,7 @@ export function facultyView(ctx) {
         pick.broken.length > 0 && h('p', {}, `${t.breaks(pick.broken.length)}: ${pick.broken.map((k) => `${k.cohort}, ${name(k.failed)}`).join('; ')}`),
         pick.moves.length > 1 && h('p', { class: 'note' }, t.planAll),
         h('p', {}, h('button', { onclick: () => { memo.moves.push(...pick.moves); Object.assign(memo, fresh); again(); } }, t.planApply), ' ',
-          h('button', { class: 'plain', onclick: () => download('second-lap-plan.csv', 'text/csv', toCsv([[t.course, t.from, t.to], ...pick.moves.map((m) => [`${name(m.code)} (${m.code}), ${partOf(m.section)}`, slot(m.from), slot(m.to)])])) }, t.planCsv))));
+          h('button', { class: 'plain', onclick: () => download('second-lap-plan.csv', 'text/csv', toCsv([t.csvMove.slice(0, 3), ...pick.moves.map((m) => [`${name(m.code)} (${m.code}), ${partOf(m.section)}`, slot(m.from), slot(m.to)])])) }, t.planCsv))));
   }
   showPlans();
 

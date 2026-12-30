@@ -26,7 +26,8 @@ export function importView(ctx) {
     form.names[kind] = file.name;
     form.files[kind] = parseCsv(await file.text());
     form.maps[kind] = guessMapping(form.files[kind].header, fields);
-    form.problem = '';
+    form.problem = form.files[kind].rows.length ? '' : t.impEmpty;
+    if (form.problem) { delete form.files[kind]; delete form.names[kind]; return again(kind); }
     if (kind === 'timetable') {
       form.name = file.name.replace(/\.[^.]+$/, '');
       form.std = null;
@@ -38,9 +39,10 @@ export function importView(ctx) {
     const [file] = e.target.files;
     if (!file) return;
     try {
-      const data = JSON.parse(await file.text());
+      let data;
+      try { data = JSON.parse(await file.text()); } catch { throw new Error(t.impNotOurs); }
       const bad = validate(data);
-      if (bad.length) throw new Error(bad.slice(0, 3).join('; '));
+      if (bad.length) throw new Error(`${t.impNotOurs} (${bad.slice(0, 3).join('; ')})`);
       ctx.use({ sources: [], term: { label: '', season: 1 }, seasons: 2, ...data });
     } catch (err) {
       form.problem = err.message;

@@ -117,6 +117,37 @@ const checks = {
     await p.waitForFunction(() => document.querySelector('h1').textContent === 'It fits.');
     assert.equal(await p.locator('main img').count(), 0, 'imported text is never markup');
   },
+  async 'unusable files are explained and exports read well'(p) {
+    await p.goto(`${base}#l=hu&v=import`);
+    for (const text of ['', 'Code,Day,Start\n']) {
+      await p.setInputFiles('#timetable', { name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
+      await p.waitForSelector('text=nincs benne sor a fejléc alatt');
+      assert.equal(await p.locator('.file.has, .map').count(), 0);
+    }
+    await p.click('#source-json');
+    for (const text of ['nope', 'null', '[]', '{"a":1}']) {
+      await p.setInputFiles('#json', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+      await p.waitForSelector('text=nem a Pótkör mentette');
+    }
+    await p.goto(`${base}#l=hu&d=miskolc-spring&g=2BG1&f=${f('GEMTT002-B2')}`);
+    await p.click('#student-take');
+    assert.match(await p.textContent('pre'), /Szerkezeti anyagok II\. Közben/);
+    await p.click('nav button:nth-child(2)');
+    await p.waitForSelector('.ranked');
+    const [d] = await Promise.all([p.waitForEvent('download'), p.click('.moves button.plain')]);
+    assert.match(readFileSync(await d.path(), 'utf8'), /^\uFEFF?Óra,Honnan,Hová,Így befér,Így már nem fér be\r\n/);
+  },
+  async 'no text in the timetable is cut in half'(p) {
+    for (const [l, d, g, c] of [['hu', 'miskolc-autumn', '3BGT', 'GEMTT001-B2'], ['en', 'umd-spring', 'semester 4', 'ENES221'], ['hu', 'miskolc-spring', '2BG1', 'GEGET002-B2']]) {
+      await p.goto(`${base}#l=${l}&d=${d}&g=${encodeURIComponent(g)}&f=${f(c)}`);
+      await p.waitForFunction((x) => document.querySelector('#dataset')?.value === x && document.querySelector('.block'), d);
+      await p.waitForTimeout(400);
+      assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.block > *')].filter((e) => {
+        const [r, b] = [e.getBoundingClientRect(), e.parentElement.getBoundingClientRect()];
+        return r.width && ((r.left > b.left + 20 && r.left < b.right) || r.left < b.right && r.bottom > b.bottom + 1);
+      }).map((e) => e.textContent)), []);
+    }
+  },
   async 'the guide opens once, walks through the app and puts everything back'(p) {
     await p.goto(base);
     await p.waitForSelector('.guide');
