@@ -152,9 +152,14 @@ function optionsFor(ds, code, cohortId, full, useSeats) {
       if (members.every((i) => open.includes(i))) add(members);
     }
   } else {
-    const parts = [...new Set(all.map((i) => sec(i).part))].map((p) => open.filter((i) => sec(i).part === p));
-    const build = (k, idx) => (k === parts.length ? add(idx) : parts[k].forEach((i) => build(k + 1, [...idx, i])));
-    build(0, []);
+    // One configuration (if the course has several), one section per part, each under its own parent.
+    for (const config of new Set(all.map((i) => sec(i).config ?? null))) {
+      const here = all.filter((i) => (sec(i).config ?? null) === config);
+      const parts = [...new Set(here.map((i) => sec(i).part))].map((p) => open.filter((i) => here.includes(i) && sec(i).part === p));
+      const tied = (idx) => idx.every((i) => !sec(i).parent || idx.some((j) => sec(j).id === sec(i).parent));
+      const build = (k, idx) => (k === parts.length ? tied(idx) && add(idx) : parts[k].forEach((i) => build(k + 1, [...idx, i])));
+      build(0, []);
+    }
   }
   return out;
 }
@@ -213,8 +218,8 @@ export function solve(ds, cohortId, load, { full = new Set(), useSeats = false }
 /** How many other sections of the same part would also fit into the chosen week. */
 export function spares(ds, chosen, sectionId, { full = new Set(), useSeats = false } = {}) {
   const me = ds.index.get(sectionId);
-  const { code, part, bundle } = ds.sections[me];
-  if (bundle) return null;
+  const { code, part, bundle, parent, config } = ds.sections[me];
+  if (bundle || parent || config) return null;
   const others = chosen.flatMap((c) => c.sections).map((id) => ds.index.get(id)).filter((i) => i !== me);
   return ds.byCourse.get(code).filter((i) => {
     const s = ds.sections[i];
@@ -263,16 +268,21 @@ function usualSlots(ds, length) {
   return [...seen.values()].sort((a, b) => a.day - b.day || a.start - b.start);
 }
 
+const movable = (s) => s.meetings.length === 1 && !s.fixed && s.busy;
+const moveTo = (ds, to) => prepare({ ...ds, sections: ds.sections.map((s) => (to.has(s.id) ? { ...s, meetings: [to.get(s.id)] } : s)) });
+/** Sections that share a teacher, room or group with this one and stand in the way of a slot. */
+const inTheWay = (ds, section, to) => (section.shares ?? []).map((id) => ds.sections[ds.index.get(id)]).filter((s) => overlap([to], s.meetings));
+
 /**
  * Tries every single-section move and counts the cases it unblocks minus the
  * ones it breaks. Only slots the university already uses are proposed, and only
- * where the section's groups, teacher and room are free (`busy`). A section
+ * where the section's groups, teacher and room are free (`busy`, `shares`). A section
  * without `busy` data is skipped: a proposal nobody can verify is worthless.
  */
 export function rankMoves(ds, allCases, { weight = () => 1 } = {}) {
   const moves = [];
   for (const section of ds.sections) {
-    if (section.meetings.length !== 1 || section.fixed || !section.busy) continue;
+    if (!movable(section)) continue;
     const [now] = section.meetings;
     const touched = allCases.filter((k) => [...k.load.retake, ...k.load.normal].some((e) => e.includes(section.code)));
     if (!touched.some((k) => !k.result.fits)) continue;
@@ -280,8 +290,8 @@ export function rankMoves(ds, allCases, { weight = () => 1 } = {}) {
     for (const slot of usualSlots(ds, now.end - now.start)) {
       if (slot.day === now.day && slot.start === now.start) continue;
       const to = now.weeks ? { ...slot, weeks: now.weeks } : slot;
-      if (overlap([to], section.busy)) continue;
-      const moved = prepare({ ...ds, sections: ds.sections.map((s) => (s === section ? { ...s, meetings: [to] } : s)) });
+      if (overlap([to], section.busy) || inTheWay(ds, section, to).length) continue;
+      const moved = moveTo(ds, new Map([[section.id, to]]));
       const solved = [];
       const broken = [];
       for (const k of touched) {
@@ -301,4 +311,89 @@ export function rankMoves(ds, allCases, { weight = () => 1 } = {}) {
     moves.push(...seen.values());
   }
   return moves.sort((a, b) => b.gain - a.gain || a.broken.length - b.broken.length || b.slots.length - a.slots.length);
+}
+
+/**
+ * Looks for plans of up to `depth` moves that work only together: a class may
+ * step aside so that another can take its place. Keeps the `width` best partial
+ * plans at each step, so a plan is always valid but not proven to be the best.
+ * Returns the best plan found for 1, 2, … moves, as long as each one improves:
+ * [{ moves: [{ section, code, from, to }], solved, broken, left }]
+ */
+export function planMoves(ds, allCases, { depth = 3, width = 6, weight = () => 1, onStep } = {}) {
+  const sum = (list) => list.reduce((n, k) => n + weight(k), 0);
+  // Fewer blocked retakes first, then fewer lost credits: that is what lets a first step count that solves nothing alone.
+  const pain = (k, r) => (r.fits ? 0 : weight(k) * (r.possible ? r.lostCredits : 60));
+  const uses = allCases.map((k) => new Set([...k.load.retake, ...k.load.normal].flat()));
+  const slots = new Map();
+  const slotsFor = (length) => slots.get(length) ?? slots.set(length, usualSlots(ds, length)).get(length);
+  const score = (results) => [results.reduce((n, r, i) => n + (r.fits ? 0 : weight(allCases[i])), 0), results.reduce((n, r, i) => n + pain(allCases[i], r), 0)];
+  const better = (a, b) => a.score[0] - b.score[0] || a.score[1] - b.score[1] || a.moves.size - b.moves.size || (a.key < b.key ? -1 : 1);
+  const keyOf = (moves) => [...moves].map(([id, m]) => `${id}>${m.day}/${m.start}`).sort().join();
+
+  const root = { moves: new Map(), ds, results: allCases.map((k) => k.result), key: '' };
+  root.score = score(root.results);
+  const seen = new Set(['']);
+  const best = [root];
+  const levels = Array.from({ length: depth + 1 }, () => []);
+  levels[0].push(root);
+
+  const targets = (state, section) => {
+    const [now] = section.meetings;
+    return slotsFor(now.end - now.start)
+      .filter((t) => t.day !== now.day || t.start !== now.start)
+      .map((t) => (now.weeks ? { ...t, weeks: now.weeks } : t))
+      .filter((t) => !overlap([t], section.busy));
+  };
+  const tryPlan = (state, extra) => {
+    const moves = new Map([...state.moves, ...extra]);
+    for (const [id, m] of moves) {
+      const [home] = ds.sections[ds.index.get(id)].meetings;
+      if (home.day === m.day && home.start === m.start) moves.delete(id); // moved back
+    }
+    const key = keyOf(moves);
+    if (!moves.size || moves.size > depth || seen.has(key)) return;
+    seen.add(key);
+    const next = moveTo(state.ds, new Map(extra));
+    for (const [id] of extra) {
+      const s = next.sections[next.index.get(id)];
+      if (inTheWay(next, s, s.meetings[0]).length) return;
+    }
+    const changed = new Set(extra.map(([id]) => next.sections[next.index.get(id)].code));
+    const results = allCases.map((k, i) => ([...changed].some((c) => uses[i].has(c)) ? solve(next, k.cohort, k.load) : state.results[i]));
+    const plan = { moves, ds: next, results, key };
+    plan.score = score(results);
+    levels[moves.size].push(plan);
+  };
+
+  for (let d = 0; d < depth; d++) {
+    levels[d].sort(better);
+    for (const state of levels[d].slice(0, width)) {
+      const wanted = new Set(state.results.flatMap((r, i) => (r.fits ? [] : [...uses[i]])));
+      for (const section of state.ds.sections) {
+        if (!wanted.has(section.code) || !movable(section)) continue;
+        for (const to of targets(state, section)) {
+          const block = inTheWay(state.ds, section, to);
+          if (!block.length) tryPlan(state, [[section.id, to]]);
+          else if (block.length === 1 && d + 2 <= depth && movable(block[0])) {
+            // Step aside: free the slot first. This also covers two classes trading places.
+            for (const away of targets(state, block[0])) {
+              if (!overlap([away], [to]) || !block[0].shares?.includes(section.id)) tryPlan(state, [[block[0].id, away], [section.id, to]]);
+            }
+          }
+        }
+      }
+    }
+    levels[d + 1].sort(better);
+    const top = levels[d + 1][0];
+    if (top && top.score[0] < best.at(-1).score[0]) best.push(top);
+    onStep?.(d + 1);
+  }
+  return best.slice(1).map((p) => ({
+    moves: [...p.moves].map(([id, to]) => { const s = ds.sections[ds.index.get(id)]; return { section: id, code: s.code, from: s.meetings[0], to }; }),
+    solved: allCases.filter((k, i) => !k.result.fits && p.results[i].fits),
+    broken: allCases.filter((k, i) => k.result.fits && !p.results[i].fits),
+    left: p.score[0],
+    gain: sum(allCases.filter((k) => !k.result.fits)) - p.score[0],
+  }));
 }

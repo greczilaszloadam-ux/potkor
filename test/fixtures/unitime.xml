@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Invented data in the layout of UniTime's solver XML. Read back with CPSolver 1.4.94 to check the layout. -->
+<timetable version="2.5" initiative="demo" term="Fall" year="2026" nrDays="7" slotsPerDay="288">
+  <rooms>
+    <room id="1" constraint="true" name="HALL 1" capacity="120" location="0,0"/>
+    <room id="2" constraint="true" name="LAB &amp; 2" capacity="24" location="1,1"/>
+  </rooms>
+  <instructors><instructor id="7" name="Person Not Kept"/></instructors>
+  <classes>
+    <class id="10" name="PHYS 101 Lec 1" offering="1" config="1" subpart="1" committed="false" classLimit="100" department="1" scheduler="1" dates="1111111111111111111111111111">
+      <instructor id="7" solution="true"/>
+      <room id="1" pref="0" solution="true"/>
+      <time days="1010000" start="108" length="12" breakTime="10" pref="0.0" solution="true"/>
+      <time days="0101000" start="108" length="18" breakTime="15" pref="0.0"/>
+    </class>
+    <class id="11" name="PHYS 101 Lec 2" offering="1" config="1" subpart="1" committed="false" classLimit="100" department="1" scheduler="1" dates="1111111111111111111111111111">
+      <room id="1" pref="0" solution="true"/>
+      <time days="0100000" start="120" length="24" breakTime="10" pref="0.0" solution="true"/>
+    </class>
+    <class id="12" name="PHYS 101 Lab 1" offering="1" config="1" subpart="2" parent="10" committed="false" classLimit="24" department="1" scheduler="1" dates="1111111000000011111110000000">
+      <room id="2" pref="0" solution="true"/>
+      <time days="0000100" start="96" length="24" breakTime="10" pref="0.0" solution="true"/>
+    </class>
+    <class id="13" name="PHYS 101 Lab 2" offering="1" config="1" subpart="2" parent="11" committed="false" classLimit="24" department="1" scheduler="1" dates="1111111111111111111111111111">
+      <room id="2" pref="0" solution="true"/>
+      <time days="0010000" start="96" length="24" breakTime="10" pref="0.0" solution="true"/>
+    </class>
+    <class id="14" name="MATH 200 Lec 1" offering="2" config="2" subpart="3" committed="false" classLimit="100" department="1" scheduler="1" dates="1111111111111111111111111111">
+      <room id="1" pref="0"/>
+      <time days="0000100" start="108" length="12" breakTime="10" pref="0.0"/>
+    </class>
+  </classes>
+  <groupConstraints/>
+  <students/>
+</timetable>

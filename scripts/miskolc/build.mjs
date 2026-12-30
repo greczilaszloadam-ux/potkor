@@ -96,6 +96,7 @@ for (const term of TERMS) {
   console.log('cohorts', cohorts.map((c) => `${c.id}:${c.size}`).join(' '));
 
   const sections = [];
+  const links = []; // who and what each section needs; never written out
   const used = new Set();
   for (const c of courses.values()) {
     if ((c.sem % 2 ? 1 : 2) !== term.season) continue;
@@ -139,22 +140,29 @@ for (const term of TERMS) {
         const people = new Set(b.rows.map((r) => r.person));
         const depts = new Set(b.rows.map((r) => `${r.dept}ért`));
         const rooms = new Set(b.rows.map((r) => r.room).filter(Boolean));
-        const own = new Set(b.rows);
-        const busy = new Map();
-        for (const r of rows) {
-          if (!r.day || own.has(r)) continue;
-          if (b.cohorts.has(r.group) || people.has(r.person) || depts.has(r.person) || (r.room && rooms.has(r.room))) {
-            const m = toMeeting(r);
-            busy.set(mKey(m), m);
-          }
-        }
+        links.push({ people, depts, rooms, cohorts: b.cohorts, own: new Set(b.rows) });
         sections.push({
           id: `${c.code}/${part === 'lecture' ? 'L' : 'P'}/${key}`, code: c.code, part, cohorts: [...b.cohorts].sort(),
-          meetings: b.meetings, room: [...rooms].sort().join(', ') || null, seats: null, busy: [...busy.values()],
+          meetings: b.meetings, room: [...rooms].sort().join(', ') || null, seats: null,
         });
       }
     }
   }
+  // Another class of the same teacher, room or group blocks a move. If it is in the
+  // dataset it is linked by id, so the check still holds after that class has moved.
+  sections.forEach((s, i) => {
+    const { people, depts, rooms, cohorts: groups, own } = links[i];
+    const busy = new Map();
+    const shares = new Set();
+    for (const r of rows) {
+      if (!r.day || own.has(r)) continue;
+      if (!(groups.has(r.group) || people.has(r.person) || depts.has(r.person) || (r.room && rooms.has(r.room)))) continue;
+      const owners = sections.filter((_, j) => links[j].own.has(r));
+      if (owners.length) owners.forEach((o) => o !== s && shares.add(o.id));
+      else busy.set(mKey(toMeeting(r)), toMeeting(r));
+    }
+    Object.assign(s, { busy: [...busy.values()], shares: [...shares] });
+  });
   const left = new Set(home.filter((r) => !used.has(r)).map((r) => `${r.name.toLowerCase()} [${r.year}]`));
   console.log('timetable names without a curriculum course:', [...left].join(' | '));
 

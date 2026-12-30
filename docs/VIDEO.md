@@ -1,12 +1,16 @@
-# Demo video, draft narration (2:40)
+# Demo video, narration
 
-First draft by Gemini from facts we verified; to be cut to the final screens.
+348 words, about 2:30. First draft by Gemini, rewritten and checked against the app. `node video/record.cjs` plays exactly this text as
+captions over the running app and also writes an `.srt` file. The final version needs the author's own voice.
 
-| Time | Screen | Narration |
-|---|---|---|
-| 0:00 | Title, then a retake in the student view | This project is in the College+ division. Second Lap helps university students and schedulers check if a failed course fits alongside next year's timetable. Everything runs in the browser. Nothing is uploaded to a server. |
-| 0:15 | Hungarian dataset, week view, then the retake table | Our first example is a Hungarian mechanical engineering programme. Every on-track study group has a clash-free week. Retakes are different. In the spring 2026 timetable, 22 of 45 first retakes do not fit. |
-| 0:45 | Student view: practice swap, then a clash that cannot be solved | A student picks their study group and the course they failed. Second Lap checks every valid group swap. If the course still cannot fit, it shows exactly which classes clash. |
-| 1:20 | Faculty view: Technical Drawing, before and after | Faculty staff can check all retakes at once. Moving one lecture, Technical Drawing, from Monday 10:00 to Friday 10:00 lets all three second-year groups retake it. It creates no new clash for any study group, teacher or room. |
-| 1:55 | University of Maryland, then CSV import | The solver is not tied to one school. Our second dataset is the University of Maryland. Any other university can load a plain CSV file. |
-| 2:20 | 73% note, repository, AI disclosure | From autumn 2025 to autumn 2026, 73 percent of the mechanical engineering lecture slots stayed the same. Last year's timetable is a useful guide, not a guarantee. We disclose how AI was used in the repository. |
+1. This project is in the College+ division. If you fail a course, you take it again next to your normal semester. Second Lap checks whether both fit into the real timetable.
+2. This is mechanical engineering at the University of Miskolc in Hungary, spring 2026. I pick my study group and a course I failed. Second Lap tries every combination of groups. This one fits if I swap two groups.
+3. Technical Drawing does not fit. Its lecture collides with Machine Tools on Monday at ten, and there is no other lecture to choose. In the best week I still have, I lose four credits.
+4. Failing it also holds back Machine Elements One and Two. The map shows what waits for what.
+5. A faculty can ask the same question for everyone. All nine study groups on schedule have a week without clashes. But 22 of 45 first retakes do not fit.
+6. Moving one class can help. If the Technical Drawing lecture goes from Monday ten to Friday ten, three second-year groups can retake it. The groups, the teacher and the room are free.
+7. Some moves only work together, so Second Lap also looks for plans.
+8. Here, a Machining Processes class steps aside. Machine Tools takes its place. Automation moves to Friday morning. Now 13 retakes do not fit, instead of 22. I checked this plan against the original timetable: no new clash for groups, teachers or rooms. A better plan may exist, and the page says so.
+9. It is not tied to one school. The second example is the University of Maryland. There the hours mostly fit, and open seats are the problem.
+10. Any university can load a CSV file, or a file from FET, UniTime or OneRoster. It is read on your own device and is not uploaded.
+11. Last year’s timetable is a guide, not a guarantee. From one autumn to the next, 73 percent of the lecture slots stayed the same. How many students fail is not public, so I do not count it. The code and the list of AI tools I used are in the repository.

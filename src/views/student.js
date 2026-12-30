@@ -1,5 +1,6 @@
 import { h, download } from '../dom.js';
 import { week } from '../week.js';
+import { graph } from '../graph.js';
 import { workload, solve, explain, delays, retakeable, spares } from '../engine.js';
 import { toIcs, clock } from '../exports.js';
 
@@ -24,7 +25,7 @@ export function studentView(ctx) {
   const names = (entries) => t.list(entries.map((codes) => codes.map((c) => ctx.course(c)).join(` ${t.or} `)));
 
   const chooser = (id, codes, chosen, onchange) =>
-    h('select', { id, onchange }, h('option', { value: '' }, t.add), codes.filter((c) => !chosen.includes(c)).map((c) => h('option', { value: c }, `${ctx.course(c)} (${c})`)));
+    h('select', { id, onchange }, h('option', { value: '' }, t.add), codes.filter((c) => !chosen.includes(c)).map((c) => h('option', { value: c }, ctx.course(c) === c ? c : `${ctx.course(c)} (${c})`)));
   const chips = (key, id) => state[key].map((c) => h('span', { class: 'chip' }, ctx.course(c),
     h('button', { 'aria-label': t.remove(ctx.course(c)), onclick: () => ctx.set({ [key]: state[key].filter((x) => x !== c), full: [] }, { focus: id }) }, '×')));
   const addTo = (key, id) => (e) => e.target.value && ctx.set({ [key]: [...state[key], e.target.value], full: [] }, { focus: id });
@@ -136,5 +137,6 @@ export function studentView(ctx) {
         state.d !== 'own' && h('p', {}, h('button', { onclick: copy(location.href) }, t.link)),
         result.possible && h('div', { class: 'cal' }, h('label', {}, t.icsMonday, monday), h('label', {}, t.icsWeeks, count), ics, h('p', { class: 'note' }, t.icsNote(term))),
         h('details', {}, h('summary', {}, t.letter), h('pre', {}, letter), h('button', { onclick: copy(letter) }, t.letterCopy)))),
+    !manual && graph(ds.courses.filter((c) => !c.track || [c.track].flat().includes(ds.cohort.get(state.g).track)), { t, name: (c) => ctx.course(c), list: t.list, start: state.f[0] }),
   ].filter(Boolean);
 }

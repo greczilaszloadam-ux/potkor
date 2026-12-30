@@ -43,3 +43,6 @@ Dec. 29–31. importáló, számítómag, tesztek, két nézet · jan. 2–10. v
 
 ## Kockázatok
 Hibás névpárosítás (minden eltérés listázva és tesztelve) · elavuló órarend (a képernyőn látszik a forrás dátuma) · „hivatalos” látszat (jól látható: nem az egyetem alkalmazása).
+
+## Állapot, 2026. dec. 30.
+Kész: a mag, a CSV-import, az exportok, az előfeltétel-gráf, a többlépéses terv (22-ről 13-ra), a FET-, UniTime- és OneRoster-olvasó, a videó néma próbafelvétele. Hátravan: hallgatói visszajelzés, valódi UniTime-export kipróbálása, a szerző hangja, nyilvánossá tétel, regisztráció, beadás.

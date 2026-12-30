@@ -33,7 +33,7 @@ export function parseCsv(text) {
   return { header, rows: body };
 }
 
-const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+export const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 /** Fields of the timetable file and of the optional plan file, with common header names. */
 export const TIMETABLE_FIELDS = {
@@ -172,11 +172,25 @@ export function buildDataset({ title, timetable, timetableMap, plan, planMap, se
     }
   });
 
+  return assemble({ title, courses, sections: [...sections.values()], skipped, plan, planMap, seasons, season });
+}
+
+/** Joins sections from any reader with an optional curriculum. `courses` is a Map of code -> course. */
+export function assemble({ title, courses, sections, skipped = [], plan, planMap, seasons = 2, season = 1, sizes }) {
   if (plan) {
     const p = reader(planMap);
+    // Some systems know a course only by its name; the curriculum's code then stands for that name.
+    const byName = new Map([...courses.values()].map((c) => [fold(c.name.en), c.code]));
+    const planCodes = new Set(plan.rows.map((row) => p(row, 'code')));
+    const alias = new Map();
     plan.rows.forEach((row, i) => {
       const skip = (reason) => skipped.push({ file: 'plan', line: i + 2, reason });
-      const code = p(row, 'code');
+      let code = p(row, 'code');
+      const same = !courses.has(code) && byName.get(fold(p(row, 'name')));
+      if (code && same && !planCodes.has(same) && ![...alias.values()].includes(same)) {
+        alias.set(code, same);
+        code = same;
+      }
       const sem = Number(p(row, 'sem'));
       const credits = p(row, 'credits') ? Number(p(row, 'credits').replace(',', '.')) : 1;
       if (!code) return skip('code');
@@ -189,31 +203,33 @@ export function buildDataset({ title, timetable, timetableMap, plan, planMap, se
         pre: parsePre(p(row, 'pre')),
       });
     });
+    const real = (r) => (Array.isArray(r) ? r.map(real) : alias.get(r) ?? r);
+    for (const c of courses.values()) c.pre = real(c.pre);
   }
 
   const list = [...courses.values()];
   const planned = list.filter((c) => !c.noPlan);
   const cohorts = [];
-  if (planned.length) {
-    const groupsOf = (sem, track) => {
-      const codes = new Set(planned.filter((c) => c.sem === sem && (!c.track || c.track === track)).map((c) => c.code));
-      return [...new Set([...sections.values()].filter((s) => codes.has(s.code)).flatMap((s) => s.cohorts))];
-    };
-    for (const sem of [...new Set(planned.map((c) => c.sem))].sort((a, b) => a - b)) {
-      if (((sem - 1) % seasons) + 1 !== season) continue;
-      const tracks = [...new Set(planned.filter((c) => c.sem === sem && c.track).map((c) => c.track))];
-      for (const track of tracks.length ? tracks : [null]) {
-        const groups = groupsOf(sem, track);
-        for (const id of groups.length ? groups : [`${sem}${track ? ` ${track}` : ''}`]) {
-          if (!cohorts.some((c) => c.id === id)) cohorts.push({ id, sem, track });
-        }
-      }
-    }
+  // A group belongs to the semester and track in which it attends the most courses.
+  const terms = [...new Set(planned.map((c) => c.sem))].sort((a, b) => a - b).filter((sem) => ((sem - 1) % seasons) + 1 === season);
+  const slots = terms.flatMap((sem) => {
+    const tracks = [...new Set(planned.filter((c) => c.sem === sem && c.track).map((c) => c.track))];
+    return (tracks.length ? tracks : [null]).map((track) => ({ sem, track, codes: new Set(planned.filter((c) => c.sem === sem && (!c.track || c.track === track)).map((c) => c.code)) }));
+  });
+  const home = new Map();
+  for (const id of new Set(sections.flatMap((s) => s.cohorts))) {
+    const mine = new Set(sections.filter((s) => s.cohorts.includes(id)).map((s) => s.code));
+    const best = slots.map((slot) => [[...mine].filter((c) => slot.codes.has(c)).length, slot]).sort((a, b) => b[0] - a[0])[0];
+    if (best?.[0]) home.set(id, best[1]);
+  }
+  for (const slot of slots) {
+    const groups = [...home].filter(([, s]) => s === slot).map(([id]) => id);
+    for (const id of groups.length ? groups : [`${slot.sem}${slot.track ? ` ${slot.track}` : ''}`]) cohorts.push({ id, sem: slot.sem, track: slot.track, ...(sizes?.get(id) && { size: sizes.get(id) }) });
   }
   return {
     data: {
       format: 'second-lap/1', title: { en: title }, sources: [], term: { label: title, season }, seasons,
-      courses: list, cohorts, sections: [...sections.values()], hasPlan: planned.length > 0,
+      courses: list, cohorts, sections, hasPlan: planned.length > 0,
     },
     skipped,
   };
@@ -229,7 +245,9 @@ export function validate(d) {
   if (codes.size !== d.courses.length) bad.push('duplicate course code');
   if (new Set(d.sections.map((s) => s.id)).size !== d.sections.length) bad.push('duplicate section id');
   for (const c of d.courses) if (!(c.credits >= 0) || !(c.sem >= 1)) bad.push(`course ${c.code}`);
+  const ids = new Set(d.sections.map((s) => s.id));
   for (const s of d.sections) {
+    if ((s.shares ?? []).some((id) => !ids.has(id))) bad.push(`section ${s.id}: shares`);
     if (!codes.has(s.code)) bad.push(`section ${s.id}: unknown course`);
     if (!Array.isArray(s.cohorts)) bad.push(`section ${s.id}: cohorts`);
     const ok = (m) => m.day >= 1 && m.day <= 7 && m.start >= 0 && m.end > m.start && m.end <= 1440;

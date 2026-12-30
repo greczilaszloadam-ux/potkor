@@ -1,9 +1,10 @@
-import { prepare, cases, rankMoves } from './engine.js';
+import { prepare, cases, rankMoves, planMoves } from './engine.js';
 
-onmessage = ({ data: { id, data, nextOnly, weights, useSeats } }) => {
+onmessage = ({ data: { id, data, nextOnly, weights, plan } }) => {
   const ds = prepare(data);
-  const all = cases(ds, { useSeats });
-  const chosen = nextOnly ? all.filter((k) => k.next) : all;
+  const all = cases(ds).filter((k) => !nextOnly || k.next);
   const weight = (k) => weights[k.failed] ?? 1;
-  postMessage({ id, all, moves: rankMoves(ds, chosen, { weight }).slice(0, 40) });
+  if (!plan) return postMessage({ id, moves: rankMoves(ds, all, { weight }).slice(0, 40) });
+  const plans = planMoves(ds, all, { weight, width: 4, onStep: (step) => postMessage({ id, step }) });
+  postMessage({ id, plans, now: all.filter((k) => !k.result.fits).reduce((n, k) => n + weight(k), 0) });
 };

@@ -23,11 +23,13 @@ country, a student information system or a fixed class length.
   "sections": [{
     "id": "s17", "code": "GEMET002-B2",
     "part": "lecture",                           // a student needs one section of each part
+    "config": null, "parent": null,              // one configuration per student; a lab may belong to one lecture
     "bundle": null,                              // …or one whole bundle, if bundles are used
     "cohorts": ["2BG1"],                         // home groups; empty if the university has none
     "meetings": [{ "day": 1, "start": 600, "end": 720, "weeks": "odd" }],
     "room": "A1/204", "seats": null,             // seats: open places, null if unknown
-    "busy": [], "fixed": false                   // other times its room, teacher and groups are taken
+    "busy": [], "fixed": false,                  // other times its room, teacher and groups are taken
+    "shares": ["s18"]                            // sections here with the same room, teacher or groups
   }]
 }
 ```
@@ -35,4 +37,5 @@ country, a student information system or a fixed class length.
 - `day` is ISO: 1 Monday to 7 Sunday. `start` and `end` are minutes after midnight, local time.
 - `weeks` is `"odd"`, `"even"` or a list such as `[1,2,3]`. Leave it out for every week.
 - A missing value means *unknown*. The app shows it as unknown and never fills it in.
+- `busy` and `shares` together must be complete, or left out: without them the app proposes no moves.
 - No personal data: people appear only as anonymous `busy` times.

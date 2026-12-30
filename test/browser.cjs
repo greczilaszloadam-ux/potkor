@@ -28,6 +28,48 @@ const checks = {
     assert.match(ics, /SUMMARY:\[becslés\]/);
     assert.match(ics, /DTSTART:202709/);
   },
+  async 'the prerequisite map follows the failed course and a click'(p) {
+    await p.goto(`${base}#l=en&d=miskolc-spring&g=2BG1&f=${f('GEGET002-B2')}`);
+    assert.match(await p.textContent('.chain'), /Failing it holds back Machine Elements/);
+    assert.equal(await p.textContent('.map-area button.self'), 'Technical Drawing');
+    assert.equal(await p.locator('.map-area button.down').count(), 2);
+    await p.click('.map-area button.self');
+    assert.match(await p.textContent('.chain'), /Choose a course/);
+  },
+  async 'a plan of three moves is found, explained and applied'(p) {
+    await p.goto(`${base}#l=en&v=faculty&d=miskolc-spring`);
+    await p.click('text=Find a plan');
+    await p.waitForSelector('.together', { timeout: 60000 });
+    assert.deepEqual(await p.locator('.step b').allTextContents(), ['22', '19', '16', '13']);
+    await p.locator('button.step').first().click();
+    assert.equal(await p.locator('.together li').count(), 1);
+    await p.locator('button.step').last().click();
+    assert.match(await p.textContent('.together'), /all of these moves or none/);
+    await p.click('text=Apply this plan');
+    await p.waitForSelector('.applied');
+    assert.equal(await p.textContent('h1'), '13 of 45 retakes do not fit.');
+  },
+  async 'FET, UniTime and OneRoster files open'(p) {
+    const fixture = (n) => path.join(__dirname, 'fixtures', n);
+    await p.goto(`${base}#l=en&v=import`);
+    await p.setInputFiles('#std', fixture('unitime.xml'));
+    await p.waitForSelector('text=Class 14: has no time in the timetable');
+    await p.setInputFiles('#std', fixture('fet.fet'));
+    await p.waitForSelector('text=Activity 6: has no time in the timetable');
+    assert.equal(await p.inputValue('#p2-start'), '10:15');
+    await p.click('text=Open this timetable');
+    await p.waitForSelector('.ask');
+    await p.goto(`${base}#l=en&v=import`);
+    await p.setInputFiles('#std', { name: 'x.xml', mimeType: 'text/xml', buffer: Buffer.from('<html></html>') });
+    await p.waitForSelector('text=it is not a FET, UniTime or OneRoster file');
+    await p.setInputFiles('#std', [{ name: 'classes.csv', mimeType: 'text/csv', buffer: Buffer.from('sourcedId,title,courseSourcedId,classType,location,termSourcedIds,periods\nk1,Physics A,c1,scheduled,R1,t1,1\n') }, { name: 'courses.csv', mimeType: 'text/csv', buffer: Buffer.from('sourcedId,title,courseCode\nc1,Physics,PHY1\n') }]);
+    await p.fill('#p0-start', '08:00');
+    await p.dispatchEvent('#p0-start', 'change');
+    await p.fill('#p0-end', '08:50');
+    await p.dispatchEvent('#p0-end', 'change');
+    await p.check('#p0-d1');
+    await p.waitForSelector('text=1 course and 1 section are ready.');
+  },
   async 'a move is proposed, drawn and applied'(p) {
     await p.goto(`${base}#l=en&v=faculty&d=miskolc-spring`);
     await p.waitForSelector('.ranked');

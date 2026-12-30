@@ -3,14 +3,17 @@ import { week } from '../week.js';
 import { workload, solve, cases, prepare } from '../engine.js';
 import { toCsv, clock } from '../exports.js';
 
-const memo = { data: null, moves: [], nextOnly: true, weights: {}, open: 0, pair: null };
+const memo = { data: null, moves: [], nextOnly: true, weights: {}, open: 0, pair: null, plans: null, step: null };
 let worker = null;
+let planner = null;
 let job = 0;
 
 export function facultyView(ctx) {
   const { t, ds: base, state } = ctx;
-  if (memo.data !== base) Object.assign(memo, { data: base, moves: [], weights: {}, open: 0, pair: null });
+  if (memo.data !== base) Object.assign(memo, { data: base, moves: [], weights: {}, open: 0, pair: null, plans: null });
+  planner?.terminate();
   const again = () => ctx.set({});
+  const fresh = { open: 0, pair: null, plans: null, step: null };
   const raw = ({ courses, cohorts, sections, seasons, term }) => ({ courses, cohorts, seasons, term, sections });
   const shifted = memo.moves.length
     ? { ...raw(base), sections: base.sections.map((s) => { const m = memo.moves.findLast((x) => x.section === s.id); return m ? { ...s, meetings: [m.to] } : s; }) }
@@ -29,7 +32,7 @@ export function facultyView(ctx) {
   const head = h('div', { class: 'verdict idle' }, h('h1', {}, t.facTitle(shown.filter((k) => !k.result.fits).length, shown.length)),
     h('p', {}, t.onTrack(onTrack, ds.cohorts.length)), h('p', { class: 'note' }, t.facSub),
     h('div', { class: 'switch', role: 'group' }, [[true, t.next], [false, t.every]].map(([v, label]) =>
-      h('button', { 'aria-pressed': String(memo.nextOnly === v), onclick: () => { Object.assign(memo, { nextOnly: v, open: 0, pair: null }); again(); } }, label))));
+      h('button', { 'aria-pressed': String(memo.nextOnly === v), onclick: () => { Object.assign(memo, { nextOnly: v, ...fresh }); again(); } }, label))));
 
   // Ranked moves, computed off the main thread
   const list = h('div', { class: 'moves' }, h('p', { class: 'wait' }, t.computing));
@@ -62,7 +65,7 @@ export function facultyView(ctx) {
         h('p', {}, h('label', { for: 'pair' }, t.showFor), h('select', { id: 'pair', onchange: (e) => { memo.pair = e.target.value; showMoves(moves); } },
           pick.solved.map((k) => h('option', { value: `${k.cohort}|${k.failed}`, selected: k === pair }, `${ctx.cohort(k.cohort)}, ${t.retake}: ${name(k.failed)}`)))),
         h('div', { class: 'two' }, draw(ds, false), draw(after, true)),
-        h('p', {}, h('button', { onclick: () => { memo.moves.push({ section: pick.section, code: pick.code, from: pick.from, to: pick.slots[0] }); Object.assign(memo, { open: 0, pair: null }); again(); } }, t.apply), ' ',
+        h('p', {}, h('button', { onclick: () => { memo.moves.push({ section: pick.section, code: pick.code, from: pick.from, to: pick.slots[0] }); Object.assign(memo, fresh); again(); } }, t.apply), ' ',
           h('button', { class: 'plain', onclick: () => download('second-lap-moves.csv', 'text/csv', toCsv([[t.course, t.from, t.to, t.solves(''), t.breaks('')], ...moves.map((m) => [`${name(m.code)} (${m.code}), ${part(m)}`, slot(m.from), m.slots.map(slot).join(' / '), m.solved.map((k) => `${k.cohort}: ${name(k.failed)}`).join('; '), m.broken.map((k) => `${k.cohort}: ${name(k.failed)}`).join('; ')])])) }, t.csvMoves))));
   };
   const compute = () => {
@@ -75,6 +78,42 @@ export function facultyView(ctx) {
   };
   if (canMove) compute();
 
+  // Several classes moved together
+  const plan = h('div', { class: 'plan' });
+  const partOf = (id) => { const s = ds.sections[ds.index.get(id)]; return t.parts[s.part] ?? s.part; };
+  const search = () => {
+    planner?.terminate();
+    planner = new Worker('src/worker.js', { type: 'module' });
+    const wait = h('p', { class: 'wait', role: 'status' }, t.planning(1));
+    plan.replaceChildren(wait);
+    planner.onmessage = ({ data }) => {
+      if (data.step) { wait.textContent = t.planning(Math.min(data.step + 1, 3)); return; }
+      Object.assign(memo, { plans: data, step: null });
+      showPlans();
+      plan.querySelector('[aria-pressed=true]')?.focus();
+    };
+    planner.onerror = (e) => { console.error(e.message); plan.replaceChildren(h('p', { role: 'alert' }, t.failed)); };
+    planner.postMessage({ data: shifted, nextOnly: memo.nextOnly, weights: memo.weights, plan: true });
+  };
+  function showPlans() {
+    if (!memo.plans) return plan.replaceChildren(h('p', {}, h('button', { onclick: search }, t.planGo)));
+    const { plans, now } = memo.plans;
+    if (!plans.length) return plan.replaceChildren(h('p', { role: 'status' }, t.noPlan));
+    const pick = plans[memo.step ?? plans.length - 1];
+    const bar = (left) => h('i', { style: { width: `${(left / now) * 100}%` } });
+    plan.replaceChildren(
+      h('div', { class: 'steps' }, h('div', { class: 'step' }, h('span', {}, t.before), h('span', { class: 'rail' }, bar(now)), h('b', {}, now)),
+        plans.map((p, i) => h('button', { class: 'step', 'aria-pressed': String(p === pick), onclick: () => { memo.step = i; showPlans(); plan.querySelectorAll('button.step')[i].focus(); } },
+          h('span', {}, t.planStep(p.moves.length)), h('span', { class: 'rail' }, bar(p.left)), h('b', {}, p.left)))),
+      h('div', { class: 'together' }, h('h3', {}, t.planTitle(pick.moves.length, pick.left)),
+        h('ul', {}, pick.moves.map((m) => h('li', {}, h('strong', {}, `${name(m.code)}, ${partOf(m.section)}`), h('span', {}, `${slot(m.from)} → ${slot(m.to)}`)))),
+        pick.broken.length > 0 && h('p', {}, `${t.breaks(pick.broken.length)}: ${pick.broken.map((k) => `${k.cohort}, ${name(k.failed)}`).join('; ')}`),
+        pick.moves.length > 1 && h('p', { class: 'note' }, t.planAll),
+        h('p', {}, h('button', { onclick: () => { memo.moves.push(...pick.moves); Object.assign(memo, fresh); again(); } }, t.planApply), ' ',
+          h('button', { class: 'plain', onclick: () => download('second-lap-plan.csv', 'text/csv', toCsv([[t.course, t.from, t.to], ...pick.moves.map((m) => [`${name(m.code)} (${m.code}), ${partOf(m.section)}`, slot(m.from), slot(m.to)])])) }, t.planCsv))));
+  }
+  showPlans();
+
   // Matrix
   const rows = [...new Set(shown.map((k) => k.failed))].sort((a, b) => base.course.get(a).sem - base.course.get(b).sem || name(a).localeCompare(name(b), state.l));
   const cols = ds.cohorts.filter((c) => shown.some((k) => k.cohort === c.id));
@@ -85,7 +124,9 @@ export function facultyView(ctx) {
       canMove && h('td', {}, h('input', { type: 'number', min: 0, max: 999, 'aria-label': `${t.repeaters}: ${name(code)}`, value: memo.weights[code] ?? '', onchange: (e) => {
         if (e.target.value === '' || !e.target.checkValidity()) delete memo.weights[code];
         else memo.weights[code] = Number(e.target.value);
-        memo.open = 0;
+        Object.assign(memo, fresh);
+        planner?.terminate();
+        showPlans();
         list.replaceChildren(h('p', { class: 'wait' }, t.computing));
         compute();
       } })),
@@ -98,8 +139,9 @@ export function facultyView(ctx) {
   return [
     head,
     h('section', {}, h('h2', {}, t.moves), h('p', { class: 'note' }, canMove ? t.movesSub : t.noBusy),
-      memo.moves.length > 0 && h('div', { class: 'applied' }, h('strong', {}, t.applied), h('ol', {}, memo.moves.map((m) => h('li', {}, `${name(m.code)}: ${slot(m.from)} → ${slot(m.to)}`))), h('button', { class: 'plain', onclick: () => { Object.assign(memo, { moves: [], open: 0, pair: null }); again(); } }, t.reset)),
+      memo.moves.length > 0 && h('div', { class: 'applied' }, h('strong', {}, t.applied), h('ol', {}, memo.moves.map((m) => h('li', {}, `${name(m.code)}: ${slot(m.from)} → ${slot(m.to)}`))), h('button', { class: 'plain', onclick: () => { Object.assign(memo, { moves: [], ...fresh }); again(); } }, t.reset)),
       canMove && list),
+    canMove && h('section', {}, h('h2', {}, t.plan), h('p', { class: 'note' }, t.planSub), plan),
     h('section', {}, h('h2', {}, t.matrix),
       h('p', { class: 'legend' }, h('span', {}, h('i', { class: 'cell ok' }, '✓'), t.legendOk), h('span', {}, h('i', { class: 'cell swap' }, '⇄'), t.legendSwap), h('span', {}, h('i', { class: 'cell no' }, '−4'), t.legendNo)),
       canMove && h('p', { class: 'note' }, t.repeatersHint), table,
