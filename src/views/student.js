@@ -1,4 +1,4 @@
-import { h, download } from '../dom.js';
+import { h, download, tabs } from '../dom.js';
 import { week } from '../week.js';
 import { graph } from '../graph.js';
 import { workload, solve, explain, delays, retakeable, spares } from '../engine.js';
@@ -88,7 +88,7 @@ export function studentView(ctx) {
     const list = delays(ds, state.g, state.f);
     const end = Math.max(...ds.courses.filter((c) => !c.track || [c.track].flat().includes(ds.cohort.get(state.g).track)).map((c) => c.sem));
     const last = Math.max(end, ...list.map((x) => x.to));
-    slip = h('section', { class: 'slip' }, h('h2', {}, t.slip), h('p', {}, t.slipSub(end, last)),
+    slip = h('section', { class: 'slip' }, h('p', {}, t.slipSub(end, last)),
       h('div', { class: 'laps', role: 'list', style: { '--n': last } }, list.map((x) =>
         h('div', { role: 'listitem', class: 'lap' }, h('span', { class: 'who' }, ctx.course(x.code)),
           h('span', { class: 'lane', 'aria-label': `${t.semester(x.from)} → ${t.semester(x.to)}` },
@@ -122,21 +122,24 @@ export function studentView(ctx) {
   count.addEventListener('input', ready);
 
   if (state.f.length) ctx.say(title);
+  const tone = !state.f.length ? 'idle' : result.fits ? 'yes' : 'no';
   return [
-    ask,
-    h('div', { class: `verdict ${!state.f.length ? 'idle' : result.fits ? 'yes' : 'no'}` }, h('h1', {}, title), sub && h('p', {}, sub),
-      !result.fits && (guilty.length ? [h('p', {}, t.collide), h('ul', {}, guilty.map((s) => h('li', {}, line(s))))] : !shut?.length && core.length > 0 && h('p', {}, t.clashSet(names(core)))),
-      load.postponed.length > 0 && h('p', { class: 'note' }, t.postponed(names(load.postponed.map((c) => [c])))),
-      load.unscheduled.length > 0 && h('p', { class: 'note' }, t.unscheduled(names(load.unscheduled.map((c) => [c])))),
-      state.full.length > 0 && h('p', { class: 'note' }, `${t.fullList}: ${state.full.map((id) => line(sec(id))).join('; ')}. `, h('button', { class: 'link', onclick: () => ctx.set({ full: [] }) }, t.undo))),
-    blocks.length > 0 && week(blocks, { days: t.days, weeksLabel: t.weeks, caption: `${manual ? ctx.text(ds.title) : ctx.cohort(state.g)}. ${term}.` }),
-    h('div', { class: 'under' },
-      slip,
-      rows.length > 0 && h('section', { class: 'classes' }, h('h2', {}, t.courses), !hasSeats && h('p', { class: 'note' }, t.noSeats), h('ul', {}, rows)),
-      state.f.length > 0 && h('section', { class: 'take' }, h('h2', {}, t.take),
-        state.d !== 'own' && h('p', {}, h('button', { onclick: copy(location.href) }, t.link)),
-        result.possible && h('div', { class: 'cal' }, h('label', {}, t.icsMonday, monday), h('label', {}, t.icsWeeks, count), ics, h('p', { class: 'note' }, t.icsNote(term))),
-        h('details', {}, h('summary', {}, t.letter), h('pre', {}, letter), h('button', { onclick: copy(letter) }, t.letterCopy)))),
-    !manual && graph(ds.courses.filter((c) => !c.track || [c.track].flat().includes(ds.cohort.get(state.g).track)), { t, name: (c) => ctx.course(c), list: t.list, start: state.f[0] }),
-  ].filter(Boolean);
+    h('section', { class: `panel ${tone}` }, ask,
+      h('div', { class: 'verdict' }, h('h1', {}, title), sub && h('p', {}, sub),
+        !result.fits && (guilty.length ? [h('p', {}, t.collide), h('ul', {}, guilty.map((s) => h('li', {}, line(s))))] : !shut?.length && core.length > 0 && h('p', {}, t.clashSet(names(core)))),
+        load.postponed.length > 0 && h('p', { class: 'note' }, t.postponed(names(load.postponed.map((c) => [c])))),
+        load.unscheduled.length > 0 && h('p', { class: 'note' }, t.unscheduled(names(load.unscheduled.map((c) => [c])))),
+        state.full.length > 0 && h('p', { class: 'note' }, `${t.fullList}: ${state.full.map((id) => line(sec(id))).join('; ')}. `, h('button', { class: 'link', onclick: () => ctx.set({ full: [] }) }, t.undo)))),
+    h('div', { class: 'body' },
+      blocks.length > 0 && week(blocks, { days: t.days, weeksLabel: t.weeks, caption: `${manual ? ctx.text(ds.title) : ctx.cohort(state.g)}. ${term}.` }),
+      tabs('student', t.nav.student, [
+        ['classes', t.courses, rows.length > 0 && h('section', { class: 'classes' }, !hasSeats && h('p', { class: 'note' }, t.noSeats), h('ul', {}, rows))],
+        ['slip', t.slip, slip],
+        ['graph', t.graph, !manual && graph(ds.courses.filter((c) => !c.track || [c.track].flat().includes(ds.cohort.get(state.g).track)), { t, name: (c) => ctx.course(c), list: t.list, start: state.f[0] })],
+        ['take', t.take, state.f.length > 0 && h('section', { class: 'take' },
+          h('div', {}, result.possible && h('div', { class: 'cal' }, h('label', {}, t.icsMonday, monday), h('label', {}, t.icsWeeks, count), ics, h('p', { class: 'note' }, t.icsNote(term))),
+            state.d !== 'own' && h('p', {}, h('button', { class: 'plain', onclick: copy(location.href) }, t.link))),
+          h('div', {}, h('h3', {}, t.letter), h('pre', {}, letter), h('button', { class: 'plain', onclick: copy(letter) }, t.letterCopy)))],
+      ])),
+  ];
 }

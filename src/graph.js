@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { closure } from './engine.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const W = 146, GAP = 25, ROW = 50, BOX = 42, TOP = 34;
+const W = 114, GAP = 20, ROW = 48, BOX = 40, TOP = 32;
 
 /** { columns, nodes: [{ code, sem, row }], edges: [{ from, to, kind }] } for courses that have any link. */
 export function layout(courses) {
@@ -90,7 +90,7 @@ export function graph(courses, { t, name, list, start }) {
     return b;
   });
   show(start && at.has(start) ? start : null);
-  return h('section', { class: 'graph' }, h('h2', {}, t.graph), h('p', { class: 'note' }, [t.graphSub(g.alone), g.edges.some((e) => e.kind === 'or') && t.graphOr, g.edges.some((e) => e.kind === 'co') && t.graphCo].filter(Boolean).join(' ')), say,
+  return h('section', { class: 'graph' }, h('p', { class: 'note' }, [t.graphSub(g.alone), g.edges.some((e) => e.kind === 'or') && t.graphOr, g.edges.some((e) => e.kind === 'co') && t.graphCo].filter(Boolean).join(' ')), say,
     h('div', { class: 'scroll', role: 'group', 'aria-label': t.graph, tabindex: 0 }, h('div', { class: 'map-area', style: { width: `${width}px`, height: `${height}px` } },
       g.sems.map((s, i) => h('b', { style: { left: `${i * (W + GAP)}px`, width: `${W}px` } }, t.semester(s))), svg, nodes)));
 }

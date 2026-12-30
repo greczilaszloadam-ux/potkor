@@ -13,23 +13,25 @@ const go = (o) => async (p) => { await p.evaluate((h) => { location.hash = h; wi
 const to = (sel, off = 90) => (p) => p.evaluate(([s, o]) => scrollTo({ top: document.querySelector(s).getBoundingClientRect().top + scrollY - o, behavior: 'smooth' }), [sel, off]);
 const click = (sel) => async (p) => {
   const el = p.locator(sel).first();
-  await el.evaluate((n) => { n.style.outline = '3px solid #c2410c'; n.style.outlineOffset = '3px'; });
+  await el.evaluate((n) => { n.style.outline = '3px solid #2563eb'; n.style.outlineOffset = '3px'; });
   await p.waitForTimeout(600);
   await el.click();
+  await el.evaluate((n) => { n.style.outline = ''; }).catch(() => {});
 };
 // [narration, action before it, action halfway through]
 const scenes = [
   ['This project is in the College+ division. If you fail a course, you take it again next to your normal semester. Second Lap checks whether both fit into the real timetable.', go({ d: 'miskolc-spring', g: '2BG1' })],
-  ['This is mechanical engineering at the University of Miskolc in Hungary, spring 2026. I pick my study group and a course I failed. Second Lap tries every combination of groups. This one fits if I swap two groups.', click('.examples button >> nth=0'), to('.week')],
-  ['Technical Drawing does not fit. Its lecture collides with Machine Tools on Monday at ten, and there is no other lecture to choose. In the best week I still have, I lose four credits.', async (p) => { await p.evaluate(() => scrollTo(0, 0)); await click('.examples button >> nth=2')(p); }, to('.week')],
-  ['Failing it also holds back Machine Elements One and Two. The map shows what waits for what.', to('.chain', 20)],
+  ['This is mechanical engineering at the University of Miskolc in Hungary, spring 2026. I pick my study group and a course I failed. Second Lap tries every combination of groups. This one fits if I swap two groups.', click('.examples button >> nth=0'), to('.verdict')],
+  ['Technical Drawing does not fit. Its lecture collides with Machine Tools on Monday at ten, and there is no other lecture to choose. In the best week I still have, I lose four credits.', async (p) => { await p.evaluate(() => scrollTo(0, 0)); await click('.examples button >> nth=2')(p); }],
+  ['Failing it also holds back Machine Elements One and Two. The map shows what waits for what.', async (p) => { await to('.tablist', 20)(p); await p.waitForTimeout(500); await click('#student-graph')(p); }],
   ['A faculty can ask the same question for everyone. All nine study groups on schedule have a week without clashes. But 22 of 45 first retakes do not fit.', go({ v: 'faculty', d: 'miskolc-spring' })],
-  ['Moving one class can help. If the Technical Drawing lecture goes from Monday ten to Friday ten, three second-year groups can retake it. The groups, the teacher and the room are free.', async (p) => { await to('.moves')(p); await p.waitForTimeout(500); await click('.ranked button:has-text("Technical Drawing")')(p); }, to('.two .week:nth-child(2)', 30)],
-  ['Some moves only work together, so Second Lap also looks for plans.', async (p) => { await to('.plan', 240)(p); await p.waitForTimeout(600); await click('.plan button')(p); await p.waitForSelector('.together', { timeout: 60000 }); }],
-  ['Here, a Machining Processes class steps aside. Machine Tools takes its place. Automation moves to Friday morning. Now 13 retakes do not fit, instead of 22. I checked this plan against the original timetable: no new clash for groups, teachers or rooms. A better plan may exist, and the page says so.', to('.plan', 240)],
+  ['Moving one class can help. If the Technical Drawing lecture goes from Monday ten to Friday ten, three second-year groups can retake it. The groups, the teacher and the room are free.', async (p) => { await click('.ranked button:has-text("Technical Drawing")')(p); await click('#side-before')(p); await to('.moves', 20)(p); }, click('#side-after')],
+  ['Some moves only work together, so Second Lap also looks for plans.', async (p) => { await p.evaluate(() => scrollTo(0, 0)); await click('#faculty-plan')(p); await click('.plan button')(p); await p.waitForSelector('.together', { timeout: 60000 }); }],
+  ['Here, a Machining Processes class steps aside. Machine Tools takes its place. Automation moves to Friday morning. Now 13 retakes do not fit, instead of 22. I checked this plan against the original timetable: no new clash for groups, teachers or rooms. A better plan may exist, and the page says so.', to('.steps', 20)],
   ['It is not tied to one school. The second example is the University of Maryland. There the hours mostly fit, and open seats are the problem.', go({ d: 'umd-spring', g: 'semester 4', f: ['ENES221'] }), click('#seats')],
-  ['Any university can load a CSV file, or a file from FET, UniTime or OneRoster. It is read on your own device and is not uploaded.', go({ v: 'import' }), async (p) => { await p.setInputFiles('#std', path.join(__dirname, '../test/fixtures/fet.fet')); await to('.std')(p); }],
-  ['Last year\u2019s timetable is a guide, not a guarantee. From one autumn to the next, 73 percent of the lecture slots stayed the same. How many students fail is not public, so I do not count it. The code and the list of AI tools I used are in the repository.', go({ v: 'about' }), to('.prose h2:nth-of-type(3)')],
+  ['Any university can load a CSV file, or a file from FET, UniTime or OneRoster. It is read on your own device and is not uploaded.', go({ v: 'import' }), async (p) => { await click('#source-std')(p); await p.setInputFiles('#std', path.join(__dirname, '../test/fixtures/fet.fet')); }],
+  ['A short tour walks new users through all of this. They can skip it, or start it again at any time.', async (p) => { await go({ d: 'miskolc-spring', g: '2BG1' })(p); await click('#guide')(p); await p.waitForTimeout(1200); await click('.guide .go button:last-child')(p); await p.waitForTimeout(1200); await click('.guide .go button:last-child')(p); }],
+  ['Last year\u2019s timetable is a guide, not a guarantee. From one autumn to the next, 73 percent of the lecture slots stayed the same. How many students fail is not public, so I do not count it. The code and the list of AI tools I used are in the repository.', async (p) => { await p.keyboard.press('Escape'); await p.waitForTimeout(200); await go({ v: 'about' })(p); }],
 ];
 
 (async () => {
@@ -38,7 +40,7 @@ const scenes = [
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5, locale: 'en-US' })).newPage();
   await page.goto(base + q({ d: 'miskolc-spring', g: '2BG1' }));
   await page.waitForSelector('.week');
-  await page.addStyleTag({ content: '#cap{position:fixed;inset:auto 0 0;z-index:9;background:#12211b;color:#fff;font:600 21px/1.35 Barlow,sans-serif;padding:12px 60px 14px;text-align:center;min-height:84px;display:grid;place-items:center}body{padding-bottom:110px}' });
+  await page.addStyleTag({ content: '#cap{position:fixed;inset:auto 0 0;z-index:30;background:#1b1918;color:#fff;font:600 21px/1.35 Host Grotesk,sans-serif;padding:12px 60px 14px;text-align:center;min-height:84px;display:grid;place-items:center}body{padding-bottom:110px}' });
   await page.evaluate(() => { const c = document.createElement('div'); c.id = 'cap'; document.body.append(c); });
   const frames = [];
   const cdp = await page.context().newCDPSession(page);

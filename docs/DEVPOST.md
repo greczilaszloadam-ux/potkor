@@ -7,7 +7,7 @@ First draft by Gemini, rewritten and checked. `[TODO]` marks what only the autho
 In the timetable I tested, every study group on schedule has a week without clashes. For students who repeat a course, almost half of the first chances do not fit.
 
 ## What it does
-Second Lap shows whether a failed course fits next to a normal semester. It tries every combination of groups and shows the week that fits, or the exact classes that collide. A map shows which later courses have to wait.
+Second Lap shows whether a failed course fits next to a normal semester. It tries every combination of groups and shows the week that fits, or the exact classes that collide. A map shows which later courses have to wait. A short tour explains the screens and can be skipped or started again.
 For a faculty it checks every retake at once and proposes moves. In the spring 2026 timetable of mechanical engineering at the University of Miskolc, all 9 study groups on schedule have a clash-free week, but 22 of 45 first retakes do not fit. A plan of three moves brings that down to 13.
 
 ## How I built it

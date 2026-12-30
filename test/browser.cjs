@@ -20,6 +20,7 @@ const checks = {
   },
   async 'calendar file is marked as an estimate'(p) {
     await p.goto(`${base}#l=hu&d=miskolc-autumn&g=2BG1&f=${f('GEAGT101-B2')}`);
+    await p.click('#student-take');
     await p.fill('#monday', '2027-09-07');
     assert.equal(await p.isDisabled('.cal button'), true, 'a Tuesday is refused');
     await p.fill('#monday', '2027-09-06');
@@ -30,6 +31,7 @@ const checks = {
   },
   async 'the prerequisite map follows the failed course and a click'(p) {
     await p.goto(`${base}#l=en&d=miskolc-spring&g=2BG1&f=${f('GEGET002-B2')}`);
+    await p.click('#student-graph');
     assert.match(await p.textContent('.chain'), /Failing it holds back Machine Elements/);
     assert.equal(await p.textContent('.map-area button.self'), 'Technical Drawing');
     assert.equal(await p.locator('.map-area button.down').count(), 2);
@@ -38,6 +40,7 @@ const checks = {
   },
   async 'a plan of three moves is found, explained and applied'(p) {
     await p.goto(`${base}#l=en&v=faculty&d=miskolc-spring`);
+    await p.click('#faculty-plan');
     await p.click('text=Find a plan');
     await p.waitForSelector('.together', { timeout: 60000 });
     assert.deepEqual(await p.locator('.step b').allTextContents(), ['22', '19', '16', '13']);
@@ -52,6 +55,7 @@ const checks = {
   async 'FET, UniTime and OneRoster files open'(p) {
     const fixture = (n) => path.join(__dirname, 'fixtures', n);
     await p.goto(`${base}#l=en&v=import`);
+    await p.click('#source-std');
     await p.setInputFiles('#std', fixture('unitime.xml'));
     await p.waitForSelector('text=Class 14: has no time in the timetable');
     await p.setInputFiles('#std', fixture('fet.fet'));
@@ -60,6 +64,7 @@ const checks = {
     await p.click('text=Open this timetable');
     await p.waitForSelector('.ask');
     await p.goto(`${base}#l=en&v=import`);
+    await p.click('#source-std');
     await p.setInputFiles('#std', { name: 'x.xml', mimeType: 'text/xml', buffer: Buffer.from('<html></html>') });
     await p.waitForSelector('text=it is not a FET, UniTime or OneRoster file');
     await p.setInputFiles('#std', [{ name: 'classes.csv', mimeType: 'text/csv', buffer: Buffer.from('sourcedId,title,courseSourcedId,classType,location,termSourcedIds,periods\nk1,Physics A,c1,scheduled,R1,t1,1\n') }, { name: 'courses.csv', mimeType: 'text/csv', buffer: Buffer.from('sourcedId,title,courseCode\nc1,Physics,PHY1\n') }]);
@@ -75,7 +80,10 @@ const checks = {
     await p.waitForSelector('.ranked');
     assert.equal(await p.textContent('h1'), '22 of 45 retakes do not fit.');
     await p.click('.ranked button:has-text("Technical Drawing")');
-    assert.equal(await p.locator('.diff .week').count(), 2);
+    assert.equal(await p.locator('.diff .block.moved').count(), 1);
+    await p.click('#side-before');
+    assert.equal(await p.locator('.diff .block.ghost').count() > 0, true);
+    await p.click('#side-after');
     if (shots) await p.screenshot({ path: path.join(shots, 'faculty.png'), fullPage: true });
     await p.click('text=Apply and look for the next one');
     await p.waitForSelector('.applied');
@@ -108,6 +116,37 @@ const checks = {
     await p.selectOption('#failed', 'PHY');
     await p.waitForFunction(() => document.querySelector('h1').textContent === 'It fits.');
     assert.equal(await p.locator('main img').count(), 0, 'imported text is never markup');
+  },
+  async 'the guide opens once, walks through the app and puts everything back'(p) {
+    await p.goto(base);
+    await p.waitForSelector('.guide');
+    const total = await p.evaluate(async () => (await import('/src/i18n.js')).TEXT.en.guide.steps.length);
+    for (let i = 1; i < total; i++) {
+      await p.click('.guide .go button:last-child');
+      await p.waitForFunction((n) => document.querySelector('.guide .where').textContent.startsWith(`${n} `), i + 1);
+      await p.waitForFunction(() => parseFloat(document.querySelector('.spot').style.width) > 40);
+      const box = await p.locator('.guide').evaluate((n) => ({ l: parseFloat(n.style.left), t: parseFloat(n.style.top), w: n.offsetWidth, h: n.offsetHeight }));
+      assert.ok(box.l >= 0 && box.t >= 0 && box.l + box.w <= 1280 && box.t + box.h <= 720, `step ${i + 1} is on the screen`);
+    }
+    await p.click('text=Done');
+    assert.equal(await p.locator('.guide, .spot').count(), 0);
+    await p.reload();
+    await p.waitForSelector('.week');
+    await p.waitForTimeout(300);
+    assert.equal(await p.locator('.guide').count(), 0, 'it does not open twice');
+    const own = `${base}#l=hu&d=umd-spring&g=semester+4&f=${f('ENES221')}`;
+    await p.goto(own);
+    await p.waitForSelector('.panel.yes');
+    await p.click('#guide');
+    assert.equal(await p.textContent('.guide h2'), 'Megbuktál egy tárgyból?');
+    await p.keyboard.press('ArrowRight');
+    await p.keyboard.press('ArrowRight');
+    await p.waitForSelector('.panel.no');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('.panel.yes');
+    assert.equal(p.url(), own, 'the address did not change');
+    assert.equal(await p.evaluate(() => document.activeElement.id), 'guide');
+    assert.equal(await p.inputValue('#dataset'), 'umd-spring');
   },
   async 'broken links open the default view'(p) {
     await p.goto(`${base}#l=xx&d=nope&g=1&f=[bad&v=__proto__`);

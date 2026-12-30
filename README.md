@@ -15,6 +15,8 @@ years at once, and nobody checks that for them. Second Lap does, for one student
 - **Prerequisite map:** what a course needs and what waits for it.
 - **Your university:** load a timetable, and optionally a curriculum, from CSV, or a timetable from FET, UniTime or
   OneRoster. Columns are matched in the browser, rows that cannot be read are listed. The open format is described in [docs/FORMAT.md](docs/FORMAT.md).
+- **Guided tour:** nine short steps over the real app. It opens on the first visit, can be skipped, and starts again from
+  the header at any time. Arrow keys and Esc work.
 - Shareable link, calendar file (marked as an estimate), text for the registrar, CSV exports.
 
 ## What the real data shows
@@ -49,6 +51,7 @@ npm run test:browser   # needs Playwright and a running server (npm start)
 | CSV import and dataset checks | `src/csv.js` |
 | FET, UniTime and OneRoster files | `src/standards.js` |
 | Prerequisite map | `src/graph.js` |
+| Guided tour | `src/guide.js` |
 | Video rehearsal | `video/record.cjs` |
 | Calendar, CSV and link exports | `src/exports.js` |
 | Views and timetable | `src/views/`, `src/week.js` |
@@ -84,4 +87,4 @@ only anonymous busy times. The app has no server, account or tracking. This is n
   sets it proposed for the plan search, one was right, so the situations were kept and the data rewritten.
 - The running app contains no AI. Its answers come from a deterministic search.
 
-Fonts: Barlow, SIL Open Font License (`fonts/OFL.txt`).
+Font: Host Grotesk, SIL Open Font License (`fonts/OFL.txt`).

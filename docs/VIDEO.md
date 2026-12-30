@@ -1,6 +1,6 @@
 # Demo video, narration
 
-348 words, about 2:30. First draft by Gemini, rewritten and checked against the app. `node video/record.cjs` plays exactly this text as
+368 words, about 2:40. First draft by Gemini, rewritten and checked against the app. `node video/record.cjs` plays exactly this text as
 captions over the running app and also writes an `.srt` file. The final version needs the author's own voice.
 
 1. This project is in the College+ division. If you fail a course, you take it again next to your normal semester. Second Lap checks whether both fit into the real timetable.
@@ -13,4 +13,5 @@ captions over the running app and also writes an `.srt` file. The final version 
 8. Here, a Machining Processes class steps aside. Machine Tools takes its place. Automation moves to Friday morning. Now 13 retakes do not fit, instead of 22. I checked this plan against the original timetable: no new clash for groups, teachers or rooms. A better plan may exist, and the page says so.
 9. It is not tied to one school. The second example is the University of Maryland. There the hours mostly fit, and open seats are the problem.
 10. Any university can load a CSV file, or a file from FET, UniTime or OneRoster. It is read on your own device and is not uploaded.
-11. Last year’s timetable is a guide, not a guarantee. From one autumn to the next, 73 percent of the lecture slots stayed the same. How many students fail is not public, so I do not count it. The code and the list of AI tools I used are in the repository.
+11. A short tour walks new users through all of this. They can skip it, or start it again at any time.
+12. Last year’s timetable is a guide, not a guarantee. From one autumn to the next, 73 percent of the lecture slots stayed the same. How many students fail is not public, so I do not count it. The code and the list of AI tools I used are in the repository.

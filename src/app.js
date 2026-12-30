@@ -6,6 +6,7 @@ import { studentView } from './views/student.js';
 import { facultyView } from './views/faculty.js';
 import { importView } from './views/import.js';
 import { aboutView } from './views/about.js';
+import { startGuide, stopGuide, unseen } from './guide.js';
 
 const DATASETS = [
   ['miskolc-spring', { en: 'Miskolc, spring 2026', hu: 'Miskolc, 2026 tavasz' }],
@@ -88,7 +89,8 @@ async function render(focus) {
     h('div', { class: 'tools' },
       h('label', {}, h('span', { class: 'sr' }, t.data), h('select', { id: 'dataset', onchange: (e) => ctx.set({ d: e.target.value }, { focus: 'dataset' }) },
         options.map(([id, label]) => h('option', { value: id, selected: id === state.d }, ctx.text(label))))),
-      h('button', { id: 'lang', class: 'plain', lang: state.l === 'en' ? 'hu' : 'en', onclick: () => ctx.set({ l: state.l === 'en' ? 'hu' : 'en' }, { focus: 'lang' }) }, state.l === 'en' ? 'Magyar' : 'English')));
+      h('button', { id: 'guide', class: 'plain', 'aria-label': t.guide.open, onclick: guide }, h('span', { class: 'long' }, t.guide.open), h('span', { class: 'brief' }, '?')),
+      h('button', { id: 'lang', class: 'plain', lang: state.l === 'en' ? 'hu' : 'en', 'aria-label': state.l === 'en' ? 'Magyar' : 'English', onclick: () => ctx.set({ l: state.l === 'en' ? 'hu' : 'en' }, { focus: 'lang' }) }, h('span', { class: 'long' }, state.l === 'en' ? 'Magyar' : 'English'), h('span', { class: 'brief' }, state.l === 'en' ? 'HU' : 'EN'))));
   if (!ctx.ds) $('main').replaceChildren(h('p', { class: 'wait' }, t.loading));
   try {
     await load(state.d);
@@ -106,6 +108,10 @@ async function render(focus) {
   if (focus) $(focus)?.focus();
 }
 
-addEventListener('popstate', () => { readHash(); render(); });
+const guide = () => startGuide({ state, texts: () => ctx.t, visit: (patch) => { Object.assign(state, patch); return render(); } });
+
+addEventListener('popstate', () => { stopGuide(); readHash(); render(); });
 readHash();
-render();
+// A first visit opens with the guide. A shared link goes straight to what it shows.
+const first = !location.hash && unseen();
+render().then(() => first && guide());
