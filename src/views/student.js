@@ -38,7 +38,7 @@ export function studentView(ctx) {
     manual && h('p', {}, h('label', { for: 'pick' }, t.pick), chips('pick', 'pick'), chooser('pick', [...ds.byCourse.keys()], [...state.pick, ...state.f], addTo('pick', 'pick'))),
     ds.sections.some((s) => s.seats != null) && h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'seats', checked: options.useSeats, onchange: (e) => ctx.set({ seats: e.target.checked ? '1' : '' }, { focus: 'seats' }) }), t.useSeats),
     EXAMPLES[state.d] && h('p', { class: 'examples' }, h('span', {}, t.examples), EXAMPLES[state.d].map(([g, f]) =>
-      h('button', { class: 'link', onclick: () => ctx.set({ g, f: [f], full: [] }) }, ctx.course(f)))));
+      h('button', { class: 'link', onclick: () => ctx.set({ g, f: [f], full: [] }) }, ctx.course(f), h('small', {}, `(${solve(ds, g, workload(ds, g, [f]), options).fits ? t.exFits : t.exNot})`)))));
 
   // Verdict
   const swaps = result.chosen.reduce((n, c) => n + c.swaps, 0);
@@ -58,6 +58,11 @@ export function studentView(ctx) {
   const pairs = [];
   for (const a of fixed) for (const b of fixed) if (a.id < b.id && a.code !== b.code && ds.clash(ds.index.get(a.id), ds.index.get(b.id))) pairs.push(a, b);
   const guilty = [...new Set(pairs)];
+  // Two classes at the same time read better as one line: when, then what.
+  const same = guilty.length === 2 && guilty.every((s) => s.meetings.length === 1) && when(guilty[0].meetings[0]) === when(guilty[1].meetings[0]);
+  // With several failed courses, the ones that fit when taken alone.
+  const alone = !result.fits && state.f.length > 1 ? state.f.filter((c) => solve(ds, state.g, manual ? { ...load, retake: [[c]] } : workload(ds, state.g, [c]), options).fits) : [];
+  const open = (tab) => () => { document.getElementById(`student-${tab}`).click(); document.getElementById(`student-${tab}`).scrollIntoView({ block: 'start' }); };
   const line = (s) => `${label(s)}: ${s.meetings.map(when).join(', ')}`;
 
   const chosenIds = result.chosen.flatMap((c) => c.sections);
@@ -126,7 +131,9 @@ export function studentView(ctx) {
   return [
     h('section', { class: `panel ${tone}` }, ask,
       h('div', { class: 'verdict' }, h('h1', {}, title), sub && h('p', {}, sub),
-        !result.fits && (guilty.length ? [h('p', {}, t.collide), h('ul', {}, guilty.map((s) => h('li', {}, line(s))))] : !shut?.length && core.length > 0 && h('p', {}, t.clashSet(names(core)))),
+        !result.fits && (guilty.length ? [h('p', {}, t.collide), h('ul', {}, same ? h('li', {}, `${when(guilty[0].meetings[0])}: ${t.both(...guilty.map(label))}`) : guilty.map((s) => h('li', {}, line(s))))] : !shut?.length && core.length > 0 && h('p', {}, t.clashSet(names(core)))),
+        alone.length > 0 && h('p', { class: 'alone' }, t.alone(alone.length), ' ', alone.map((c) => h('button', { class: 'link', onclick: () => ctx.set({ f: [c], full: [] }, { focus: 'failed' }) }, ctx.course(c)))),
+        state.f.length > 0 && result.possible && h('p', {}, h('button', { id: 'next-step', onclick: open('take') }, result.fits ? t.toTake : t.toLetter)),
         load.postponed.length > 0 && h('p', { class: 'note' }, t.postponed(names(load.postponed.map((c) => [c])))),
         load.unscheduled.length > 0 && h('p', { class: 'note' }, t.unscheduled(names(load.unscheduled.map((c) => [c])))),
         state.full.length > 0 && h('p', { class: 'note' }, `${t.fullList}: ${state.full.map((id) => line(sec(id))).join('; ')}. `, h('button', { class: 'link', onclick: () => ctx.set({ full: [] }) }, t.undo)))),
@@ -137,9 +144,11 @@ export function studentView(ctx) {
         ['slip', t.slip, slip],
         ['graph', t.graph, !manual && graph(ds.courses.filter((c) => !c.track || [c.track].flat().includes(ds.cohort.get(state.g).track)), { t, name: (c) => ctx.course(c), list: t.list, start: state.f[0] })],
         ['take', t.take, state.f.length > 0 && h('section', { class: 'take' },
-          h('div', {}, result.possible && h('div', { class: 'cal' }, h('label', {}, t.icsMonday, monday), h('label', {}, t.icsWeeks, count), ics, h('p', { class: 'note' }, t.icsNote(term))),
+          ...((parts) => (result.fits ? parts : parts.reverse()))([
+            h('div', {}, result.possible && h('div', { class: 'cal' }, h('label', {}, t.icsMonday, monday), h('label', {}, t.icsWeeks, count), ics, h('p', { class: 'note' }, t.icsNote(term))),
             state.d !== 'own' && h('p', {}, h('button', { class: 'plain', onclick: copy(location.href) }, t.link))),
-          h('div', {}, h('h3', {}, t.letter), h('pre', {}, letter), h('button', { class: 'plain', onclick: copy(letter) }, t.letterCopy)))],
+            h('div', {}, h('h3', {}, t.letter), h('pre', {}, letter), h('button', { class: 'plain', onclick: copy(letter) }, t.letterCopy)),
+          ]))],
       ])),
   ];
 }

@@ -7,7 +7,7 @@ First draft by Gemini, rewritten and checked. `[TODO]` marks what only the autho
 In the timetable I tested, every study group on schedule has a week without clashes. For students who repeat a course, almost half of the first chances do not fit.
 
 ## What it does
-Second Lap shows whether a failed course fits next to a normal semester. It tries every combination of groups and shows the week that fits, or the exact classes that collide. A map shows which later courses have to wait. A short tour explains the screens and can be skipped or started again.
+Second Lap shows whether a failed course fits next to a normal semester. It tries every combination of groups and shows the week that fits, or the exact classes that collide and a ready letter to the registrar. A map shows which later courses have to wait. A short tour explains the screens and can be skipped or started again.
 For a faculty it checks every retake at once and proposes moves. In the spring 2026 timetable of mechanical engineering at the University of Miskolc, all 9 study groups on schedule have a clash-free week, but 22 of 45 first retakes do not fit. A plan of three moves brings that down to 13.
 
 ## How I built it
@@ -21,3 +21,17 @@ Last year's timetable is a guide, not a guarantee: from autumn 2025 to autumn 20
 
 ## What's next
 [TODO: feedback from real students and timetable staff.]
+
+---
+
+# Form checklist (checked against the Devpost page and the rules on 31 Dec 2026)
+
+- Deadline: 18 Jan 2027, 16:00 CST (23:00 in Budapest). Registration closes at the same time.
+- Project name: Second Lap
+- Elevator pitch: Failed a course? See whether you can retake it next to your normal semester, in your university's real timetable.
+- Division: College+ (state it first in the video). Team: solo.
+- Built with: JavaScript, HTML, CSS, Web Workers, Node.js test runner, Playwright
+- AI use: Claude wrote the plan, code, tests and texts, directed by the author. Gemini reviewed the concept and usability and drafted texts. The app itself contains no AI.
+- Prior work: none. The repository was started on 29 Dec 2026, inside the build window that opened on 19 Dec.
+- [TODO] Repository made public, link added. It must show the commit history.
+- [TODO] Video, 2 to 3 minutes, link added.

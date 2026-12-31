@@ -11,7 +11,7 @@ const checks = {
   async 'clash is explained and a full group is replanned'(p) {
     await p.goto(`${base}#l=en&d=miskolc-spring&g=2BG1&f=${f('GEGET002-B2')}`);
     assert.equal(await p.textContent('h1'), 'It does not fit with Machine Tools.');
-    assert.match(await p.textContent('.verdict ul'), /Machine Tools, lecture: Mon 10:00–12:00/);
+    assert.match(await p.textContent('.verdict ul'), /Mon 10:00–12:00: Technical Drawing, lecture and Machine Tools, lecture/);
     await p.goto(`${base}#l=en&d=miskolc-spring&g=2BG1&f=${f('GEMTT002-B2')}`);
     await p.waitForFunction(() => /swap 2 groups/.test(document.querySelector('h1').textContent));
     await p.locator('.classes li.retake button').first().click();
@@ -147,6 +147,21 @@ const checks = {
         return r.width && ((r.left > b.left + 20 && r.left < b.right) || r.left < b.right && r.bottom > b.bottom + 1);
       }).map((e) => e.textContent)), []);
     }
+  },
+  async 'the next step is one tap away on a phone'(p) {
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.goto(`${base}#l=en&d=miskolc-spring&g=2BG1&f=${f('GEGET002-B2')}`);
+    await p.click('text=Ask the registrar');
+    assert.equal(await p.getAttribute('#student-take', 'aria-selected'), 'true');
+    for (const b of await p.locator('.tablist button').all()) assert.ok((await b.boundingBox()).x + (await b.boundingBox()).width <= 390, 'every tab is on the screen');
+    await p.goto(`${base}#l=en&d=miskolc-spring&g=2BG1&f=${f('GEGET002-B2', 'GEMTT002-B2')}`);
+    await p.click('.alone button');
+    await p.waitForFunction(() => /swap 2 groups/.test(document.querySelector('h1').textContent));
+    await p.goto(`${base}#l=en&v=import`);
+    await p.click('#try-sample');
+    await p.waitForSelector('text=3 courses and');
+    await p.click('text=Open this timetable');
+    await p.waitForSelector('#failed');
   },
   async 'the guide opens once, walks through the app and puts everything back'(p) {
     await p.goto(base);

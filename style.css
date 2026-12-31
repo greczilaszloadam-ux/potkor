@@ -87,6 +87,8 @@ main > .wait { grid-column: 1 / -1; padding: 3rem 0 }
 .chip button:hover:not(:disabled) { background: #ffffff30 }
 .examples { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .9rem; font-size: .9rem }
 .examples span { opacity: .85 }
+.panel .examples small { display: inline-block; font-weight: 400; margin-left: .3rem }
+.alone button { margin-right: .7rem }
 .verdict h1 { margin-bottom: .7rem; overflow-wrap: break-word; hyphens: auto }
 .verdict h1 + p { font-size: 1.1rem; line-height: 1.4 }
 .verdict ul { list-style: none; padding: 0; margin: 0 0 1.1rem }
@@ -286,6 +288,9 @@ button.cell:hover:not(:disabled) { background: var(--ink); color: var(--page) }
   .tools { margin-left: auto }
 }
 @media (max-width: 760px) {
+  .tablist { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; border: 0; overflow: visible }
+  .tablist button { background: var(--quiet); border-radius: var(--r); padding: .3rem .7rem; white-space: normal; line-height: 1.2 }
+  .tablist button[aria-selected=true] { background: var(--ink); color: var(--page); box-shadow: none }
   #top { gap: .5rem .6rem }
   .brand { font-size: 1.15rem; gap: .45rem }
   nav button { padding-inline: .7rem }

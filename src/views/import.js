@@ -106,6 +106,12 @@ export function importView(ctx) {
   };
   return [
     h('section', { class: 'panel' }, h('h1', {}, t.impTitle), h('p', { class: 'lead', style: { 'margin-top': '1.1rem' } }, t.impSub),
+      h('p', { style: { 'margin-top': '1.25rem' } }, h('button', { id: 'try-sample', onclick: () => {
+      const files = { timetable: parseCsv(SAMPLE), plan: parseCsv(SAMPLE_PLAN) };
+      Object.assign(form, { files, names: { timetable: 'timetable-sample.csv', plan: 'curriculum-sample.csv' }, name: 'timetable-sample', std: null, source: 'csv', problem: '',
+        maps: { timetable: guessMapping(files.timetable.header, TIMETABLE_FIELDS), plan: guessMapping(files.plan.header, PLAN_FIELDS) } });
+      again('try-sample');
+    } }, t.impTry)),
       h('div', { class: 'samples' }, h('strong', {}, t.impSample), h('button', { class: 'link', onclick: () => download('timetable-sample.csv', 'text/csv', SAMPLE) }, t.impFile),
         h('button', { class: 'link', onclick: () => download('curriculum-sample.csv', 'text/csv', SAMPLE_PLAN) }, t.impPlan))),
     h('div', { class: 'body import' },

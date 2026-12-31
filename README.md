@@ -82,7 +82,7 @@ only anonymous busy times. The app has no server, account or tracking. This is n
 ## AI use
 
 - **Claude (Anthropic)** wrote the plan, code, tests, data importers and texts, directed by the author.
-- **Gemini (Google)** reviewed the concept twice, proposed features and test situations, and
+- **Gemini (Google)** reviewed the concept twice and the usability of the redesigned interface once, proposed features and test situations, and
   drafted the interface warnings, the video narration and the project description. Its output was checked: of six test data
   sets it proposed for the plan search, one was right, so the situations were kept and the data rewritten.
 - The running app contains no AI. Its answers come from a deterministic search.
