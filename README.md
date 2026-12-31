@@ -4,8 +4,10 @@
 
 Cosmo Hacks 2026, College+ division, solo project. English and Hungarian.
 
+![A failed course that does not fit: the panel is red and the clashing classes are marked in the week](docs/images/1-does-not-fit.png)
+
 Students who follow the recommended plan get a timetable that fits. Students who repeat a course need classes from two
-years at once, and nobody checks that for them. Second Lap does, for one student and for a whole programme.
+years at once, and have to check by hand whether they fit. Second Lap does it for them, for one student and for a whole programme.
 
 - **My retake:** pick your group and the failed courses. The app tries every combination of groups. It shows the week
   that fits and which groups to swap, or the exact classes that collide and what slips because of prerequisites.
@@ -52,7 +54,7 @@ npm run test:browser   # needs Playwright and a running server (npm start)
 | FET, UniTime and OneRoster files | `src/standards.js` |
 | Prerequisite map | `src/graph.js` |
 | Guided tour | `src/guide.js` |
-| Video rehearsal | `video/record.cjs` |
+| Demo video and its voice | `video/record.cjs`, `video/narrate.py` |
 | Calendar, CSV and link exports | `src/exports.js` |
 | Views and timetable | `src/views/`, `src/week.js` |
 | Public data to neutral format | `scripts/miskolc/`, `scripts/umd/` |
@@ -85,6 +87,7 @@ only anonymous busy times. The app has no server, account or tracking. This is n
 - **Gemini (Google)** reviewed the concept twice and the usability of the redesigned interface once, proposed features and test situations, and
   drafted the interface warnings, the video narration and the project description. Its output was checked: of six test data
   sets it proposed for the plan search, one was right, so the situations were kept and the data rewritten.
+- **Kokoro** (free speech model, Apache 2.0) speaks the narration of the demo video.
 - The running app contains no AI. Its answers come from a deterministic search.
 
 Font: Host Grotesk, SIL Open Font License (`fonts/OFL.txt`).
