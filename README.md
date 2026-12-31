@@ -54,7 +54,7 @@ npm run test:browser   # needs Playwright and a running server (npm start)
 | FET, UniTime and OneRoster files | `src/standards.js` |
 | Prerequisite map | `src/graph.js` |
 | Guided tour | `src/guide.js` |
-| Demo video and its voice | `video/record.cjs`, `video/narrate.py` |
+| Demo video and its voice | `video/second-lap-demo.mp4`, `video/record.cjs`, `video/narrate.py` |
 | Calendar, CSV and link exports | `src/exports.js` |
 | Views and timetable | `src/views/`, `src/week.js` |
 | Public data to neutral format | `scripts/miskolc/`, `scripts/umd/` |

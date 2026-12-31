@@ -1,0 +1,151 @@
+1
+00:00:00,000 --> 00:00:02,950
+This project is in the College+ division.
+
+2
+00:00:02,950 --> 00:00:07,027
+If you fail a course, you take it again next to your normal semester.
+
+3
+00:00:07,027 --> 00:00:10,825
+Second Lap checks whether both fit into the real timetable.
+
+4
+00:00:11,278 --> 00:00:18,386
+This is mechanical engineering at the University of Miskolc in Hungary, spring 2026.
+
+5
+00:00:18,386 --> 00:00:21,373
+You pick your study group and a course you failed.
+
+6
+00:00:21,373 --> 00:00:24,381
+Second Lap tries every combination of groups.
+
+7
+00:00:24,381 --> 00:00:26,838
+This one fits if you swap two groups.
+
+8
+00:00:27,290 --> 00:00:29,489
+Technical Drawing does not fit.
+
+9
+00:00:29,489 --> 00:00:35,145
+Its lecture collides with Machine Tools on Monday at ten, and there is no other lecture to choose.
+
+10
+00:00:35,145 --> 00:00:38,345
+Even the best week that is left loses four credits.
+
+11
+00:00:38,797 --> 00:00:42,235
+Failing it also holds back Machine Elements One and Two.
+
+12
+00:00:42,235 --> 00:00:44,329
+The map shows what waits for what.
+
+13
+00:00:44,780 --> 00:00:48,003
+A faculty can ask the same question for everyone.
+
+14
+00:00:48,003 --> 00:00:51,951
+All nine study groups on schedule have a week without clashes.
+
+15
+00:00:51,951 --> 00:00:55,707
+But 22 of 45 first retakes do not fit.
+
+16
+00:00:56,160 --> 00:00:58,039
+Moving one class can help.
+
+17
+00:00:58,039 --> 00:01:04,762
+If the Technical Drawing lecture goes from Monday ten to Friday ten, three second-year groups can retake it.
+
+18
+00:01:04,762 --> 00:01:07,453
+The groups, the teacher and the room are free.
+
+19
+00:01:07,905 --> 00:01:12,344
+Some moves only work together, so Second Lap also looks for plans.
+
+20
+00:01:14,505 --> 00:01:17,663
+Here, a Machining Processes class steps aside.
+
+21
+00:01:17,663 --> 00:01:19,756
+Machine Tools takes its place.
+
+22
+00:01:19,756 --> 00:01:22,405
+Automation moves to Friday morning.
+
+23
+00:01:22,405 --> 00:01:26,226
+Now 13 retakes do not fit, instead of 22.
+
+24
+00:01:26,226 --> 00:01:29,335
+The plan was checked against the original timetable:
+
+25
+00:01:29,335 --> 00:01:32,408
+no new clash for groups, teachers or rooms.
+
+26
+00:01:32,408 --> 00:01:35,417
+A better plan may exist, and the page says so.
+
+27
+00:01:35,871 --> 00:01:37,900
+It is not tied to one school.
+
+28
+00:01:37,900 --> 00:01:41,275
+The second example is the University of Maryland.
+
+29
+00:01:41,275 --> 00:01:45,117
+There the hours mostly fit, and open seats are the problem.
+
+30
+00:01:45,571 --> 00:01:51,997
+Any university can load a CSV file, or a file from FET, UniTime or OneRoster.
+
+31
+00:01:51,997 --> 00:01:55,240
+It is read on your own device and is not uploaded.
+
+32
+00:01:55,693 --> 00:01:58,553
+A short tour walks new users through all of this.
+
+33
+00:01:58,553 --> 00:02:01,625
+They can skip it, or start it again at any time.
+
+34
+00:02:02,077 --> 00:02:05,428
+Last year’s timetable is a guide, not a guarantee.
+
+35
+00:02:05,428 --> 00:02:10,422
+From one autumn to the next, 73 percent of the lecture slots stayed the same.
+
+36
+00:02:10,422 --> 00:02:14,476
+How many students fail is not public, so the app does not count it.
+
+37
+00:02:14,476 --> 00:02:18,595
+The code and the list of AI tools are in the repository.
+
+38
+00:02:18,595 --> 00:02:21,201
+This voice is computer-generated too.
